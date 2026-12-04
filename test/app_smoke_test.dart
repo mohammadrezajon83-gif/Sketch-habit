@@ -1,17 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sketch_habit/main.dart';
+import 'package:sketch_habit/app.dart';
 
 void main() {
-  testWidgets('Build test screen shows and counts taps', (tester) async {
+  testWidgets('App shows 5 tabs', (tester) async {
     await tester.pumpWidget(const SketchHabitApp());
+    await tester.pumpAndSettle();
 
-    expect(find.text('Build works!'), findsOneWidget);
-    expect(find.text('Taps: 0'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(NavigationDestination), findsNWidgets(5));
+  });
 
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  testWidgets('Theme can be switched to dark in Settings', (tester) async {
+    await tester.pumpWidget(const SketchHabitApp());
+    await tester.pumpAndSettle();
 
-    expect(find.text('Taps: 1'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Appearance'), findsOneWidget);
+
+    await tester.tap(find.text('Dark'));
+    await tester.pumpAndSettle();
+
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.themeMode, ThemeMode.dark);
   });
 }
