@@ -1,3 +1,4 @@
+
 name: Build APK
 
 on:
@@ -11,10 +12,10 @@ jobs:
     timeout-minutes: 40
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -28,8 +29,8 @@ jobs:
 
       - name: Generate Android project files
         run: |
-          flutter create --platforms=android --org com.sketchhabit --project-name sketch_habit .
-          rm -f test/widget_test.dart
+          flutter create --platforms=android --org com.sketchhabit --project-name sketch_habit /tmp/generated
+          cp -r /tmp/generated/android ./android
 
       - name: Install packages
         run: flutter pub get
