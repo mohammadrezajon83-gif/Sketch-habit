@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/strings/app_strings.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common_widgets.dart';
+import '../../state/db_controller.dart';
 import '../../state/theme_controller.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -12,7 +13,21 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeController controller = context.watch<ThemeController>();
+    final DbController db = context.watch<DbController>();
     final TextTheme textTheme = Theme.of(context).textTheme;
+
+    String dbText;
+    switch (db.status) {
+      case DbStatus.loading:
+        dbText = AppStrings.dbLoading;
+        break;
+      case DbStatus.ready:
+        dbText = AppStrings.dbReady(db.version, db.tableCount);
+        break;
+      case DbStatus.error:
+        dbText = '${AppStrings.dbError}\n${db.errorMessage ?? ''}';
+        break;
+    }
 
     return Scaffold(
       appBar: AppBar(title: const Text(AppStrings.navSettings)),
@@ -54,6 +69,20 @@ class SettingsScreen extends StatelessWidget {
                     },
                   ),
                 ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.m),
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  AppStrings.settingsStorage,
+                  style: textTheme.titleMedium,
+                ),
+                const SizedBox(height: AppSpacing.s),
+                Text(dbText, style: textTheme.bodyMedium),
               ],
             ),
           ),

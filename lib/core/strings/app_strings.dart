@@ -30,4 +30,12 @@ class AppStrings {
   static const String themeLight = 'Light';
   static const String themeDark = 'Dark';
   static const String themeSystem = 'System';
+
+  // Storage
+  static const String settingsStorage = 'Storage';
+  static const String dbLoading = 'Preparing your sketchbook storage...';
+  static const String dbError = 'Storage could not start.';
+
+  static String dbReady(int version, int tables) =>
+      'Database ready (version $version, $tables tables)';
 }

@@ -4,7 +4,7 @@ import 'package:sketch_habit/app.dart';
 
 void main() {
   testWidgets('App shows 5 tabs', (tester) async {
-    await tester.pumpWidget(const SketchHabitApp());
+    await tester.pumpWidget(const SketchHabitApp(initDatabase: false));
     await tester.pumpAndSettle();
 
     expect(find.byType(NavigationBar), findsOneWidget);
@@ -12,7 +12,7 @@ void main() {
   });
 
   testWidgets('Theme can be switched to dark in Settings', (tester) async {
-    await tester.pumpWidget(const SketchHabitApp());
+    await tester.pumpWidget(const SketchHabitApp(initDatabase: false));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byIcon(Icons.settings_outlined));
