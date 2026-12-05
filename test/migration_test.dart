@@ -58,6 +58,7 @@ void main() {
       final Set<String> names =
           tables.map((Map<String, Object?> r) => r['name'] as String).toSet();
       expect(names.contains('freeze_grants'), isTrue);
+      expect(names.contains('weekly_rest_days'), isTrue);
       expect(await latest.getVersion(), latestSchemaVersion);
 
       await latest.close();

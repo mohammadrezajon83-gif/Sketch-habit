@@ -2,14 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/strings/app_strings.dart';
+import '../../core/strings/rest_error_text.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/widgets/common_widgets.dart';
 import '../../data/repositories/freeze_repository.dart';
+import '../../domain/stats/stats_helpers.dart';
+import '../../domain/streak/freeze_rules.dart';
+import '../../domain/streak/rest_day_rules.dart';
 import '../../state/streak_controller.dart';
 import '../home/freeze_actions.dart';
 
-/// Rules explanation, weekly rest days, rest policy and Streak Freezes.
+/// Rules, this week's rest day and Streak Freezes.
 class StreakSettingsScreen extends StatefulWidget {
   const StreakSettingsScreen({super.key});
 
@@ -20,9 +24,9 @@ class StreakSettingsScreen extends StatefulWidget {
 class _StreakSettingsScreenState extends State<StreakSettingsScreen> {
   bool _loaded = false;
   String? _error;
-  Set<int> _rest = <int>{};
-  bool _restPreserves = true;
   FreezeStatus? _status;
+  String? _restDate;
+  String _today = todayKey();
 
   @override
   void initState() {
@@ -33,15 +37,15 @@ class _StreakSettingsScreenState extends State<StreakSettingsScreen> {
   Future<void> _load() async {
     final StreakController controller = context.read<StreakController>();
     try {
-      final Set<int> rest = await controller.settingsRepository.getRestWeekdays();
-      final bool preserves =
-          await controller.settingsRepository.getRestPreservesStreak();
+      final String today = controller.summary?.today ?? todayKey();
       final FreezeStatus status = await controller.freezeRepository.status();
+      final String? rest = await controller.settingsRepository
+          .getRestDateForWeek(weekStartKey(today));
       if (!mounted) return;
       setState(() {
-        _rest = rest;
-        _restPreserves = preserves;
+        _today = today;
         _status = status;
+        _restDate = rest;
         _loaded = true;
         _error = null;
       });
@@ -54,27 +58,56 @@ class _StreakSettingsScreenState extends State<StreakSettingsScreen> {
     }
   }
 
-  Future<void> _run(Future<void> Function() action) async {
+  String _dayLabel(String date) {
+    return '${AppStrings.weekdaysLong[weekdayOfKey(date) - 1]}, '
+        '${formatDateKey(date)}';
+  }
+
+  Future<void> _chooseRest(String date) async {
     final StreakController controller = context.read<StreakController>();
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final String label = _dayLabel(date);
+
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          title: const Text(AppStrings.restConfirmTitle),
+          content: Text(AppStrings.restConfirmMessage(label)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text(AppStrings.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text(AppStrings.restConfirmAction),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed != true) return;
+
     try {
-      await action();
-      await controller.refresh();
-      await _load();
+      await controller.chooseRestDay(date);
+      messenger.showSnackBar(
+        SnackBar(content: Text(AppStrings.restChosenSnack(label))),
+      );
+    } on RestDayException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(describeRestError(e))));
     } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         SnackBar(content: Text(AppStrings.saveError(e.toString()))),
       );
     }
+    await _load();
   }
 
   Future<void> _protectDay() async {
     final StreakController controller = context.read<StreakController>();
-    final FreezeStatus? status = _status;
-    if (status == null) return;
-
     final String today = controller.summary?.today ?? todayKey();
-    final String oldest = addDaysToKey(today, -status.settings.recoveryWindowDays);
+    final String oldest = addDaysToKey(today, -FreezeRules.recoveryWindowDays);
     final String newest = addDaysToKey(today, 1);
 
     final DateTime? picked = await showDatePicker(
@@ -89,6 +122,109 @@ class _StreakSettingsScreenState extends State<StreakSettingsScreen> {
     if (used && mounted) {
       await _load();
     }
+  }
+
+  Widget _bullet(String text, TextTheme textTheme) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.s),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(top: 6, right: 8),
+            child: Icon(Icons.circle, size: 6),
+          ),
+          Expanded(child: Text(text, style: textTheme.bodyMedium)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRestCard(TextTheme textTheme, ColorScheme scheme) {
+    final String? chosen = _restDate;
+    final String weekStart = weekStartKey(_today);
+    final String nextWeek = addDaysToKey(weekStart, 7);
+
+    // Days still available this week: today until Sunday.
+    final List<String> options = <String>[];
+    for (int i = 0; i < 7; i++) {
+      final String day = addDaysToKey(_today, i);
+      if (weekStartKey(day) != weekStart) break;
+      options.add(day);
+    }
+
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.bedtime_outlined, color: scheme.primary),
+              const SizedBox(width: AppSpacing.s),
+              Expanded(
+                child: Text(
+                  AppStrings.restThisWeekTitle,
+                  style: textTheme.titleMedium,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.s),
+          Text(
+            AppStrings.restExplain,
+            style: textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.m),
+          if (chosen != null) ...[
+            Text(
+              AppStrings.restChosen(_dayLabel(chosen)),
+              style: textTheme.titleSmall,
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Row(
+              children: [
+                Icon(Icons.lock_outline, size: 16, color: scheme.onSurfaceVariant),
+                const SizedBox(width: AppSpacing.xs),
+                Expanded(
+                  child: Text(
+                    AppStrings.restLockedUntil(_dayLabel(nextWeek)),
+                    style: textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ] else ...[
+            Text(AppStrings.restNotChosen, style: textTheme.bodyMedium),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              AppStrings.restPickHint,
+              style: textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.s),
+            Wrap(
+              spacing: AppSpacing.s,
+              runSpacing: AppSpacing.xs,
+              children: [
+                for (final String day in options)
+                  ActionChip(
+                    label: Text(
+                      '${AppStrings.weekdaysShort[weekdayOfKey(day) - 1]} '
+                      '${int.parse(day.substring(8, 10))}',
+                    ),
+                    onPressed: () => _chooseRest(day),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
   @override
@@ -110,7 +246,6 @@ class _StreakSettingsScreenState extends State<StreakSettingsScreen> {
         ),
       );
     } else {
-      final FreezeSettings settings = status.settings;
       body = ListView(
         padding: const EdgeInsets.all(AppSpacing.m),
         children: [
@@ -122,74 +257,14 @@ class _StreakSettingsScreenState extends State<StreakSettingsScreen> {
                 Text(AppStrings.rulesTitle, style: textTheme.titleMedium),
                 const SizedBox(height: AppSpacing.s),
                 for (final String rule in AppStrings.streakRules)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.s),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Padding(
-                          padding: EdgeInsets.only(top: 6, right: 8),
-                          child: Icon(Icons.circle, size: 6),
-                        ),
-                        Expanded(child: Text(rule, style: textTheme.bodyMedium)),
-                      ],
-                    ),
-                  ),
+                  _bullet(rule, textTheme),
               ],
             ),
           ),
           const SizedBox(height: AppSpacing.m),
 
-          // ----- rest days -----
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(AppStrings.restDaysTitle, style: textTheme.titleMedium),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  AppStrings.restDaysExplain,
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.s),
-                Wrap(
-                  spacing: AppSpacing.s,
-                  runSpacing: AppSpacing.xs,
-                  children: [
-                    for (int weekday = 1; weekday <= 7; weekday++)
-                      FilterChip(
-                        label: Text(AppStrings.weekdaysShort[weekday - 1]),
-                        selected: _rest.contains(weekday),
-                        onSelected: (bool value) => _run(
-                          () => context
-                              .read<StreakController>()
-                              .settingsRepository
-                              .setRestWeekday(weekday, value),
-                        ),
-                      ),
-                  ],
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text(AppStrings.restPolicyTitle),
-                  subtitle: Text(
-                    _restPreserves
-                        ? AppStrings.restPolicyOn
-                        : AppStrings.restPolicyOff,
-                  ),
-                  value: _restPreserves,
-                  onChanged: (bool value) => _run(
-                    () => context
-                        .read<StreakController>()
-                        .settingsRepository
-                        .setRestPreservesStreak(value),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          // ----- rest day -----
+          _buildRestCard(textTheme, scheme),
           const SizedBox(height: AppSpacing.m),
 
           // ----- freezes -----
@@ -217,13 +292,20 @@ class _StreakSettingsScreenState extends State<StreakSettingsScreen> {
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
+                  AppStrings.freezeLimitLine(
+                    status.maxStored,
+                    status.bonusUnlocked,
+                  ),
+                  style: textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                Text(
                   AppStrings.freezeEarnedInfo(status.earnedCount),
                   style: textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: AppSpacing.s),
-                Text(AppStrings.freezeExplain, style: textTheme.bodyMedium),
                 const SizedBox(height: AppSpacing.m),
                 SizedBox(
                   width: double.infinity,
@@ -234,43 +316,17 @@ class _StreakSettingsScreenState extends State<StreakSettingsScreen> {
                   ),
                 ),
                 const Divider(height: AppSpacing.xl),
-                _Stepper(
-                  label: AppStrings.freezeSettingInitial,
-                  value: settings.initialFreezes,
-                  min: 0,
-                  max: 20,
-                  onChanged: (int v) => _saveSettings(
-                    settings.copyWith(initialFreezes: v),
-                  ),
-                ),
-                _Stepper(
-                  label: AppStrings.freezeSettingMax,
-                  value: settings.maxStoredFreezes,
-                  min: 0,
-                  max: 20,
-                  onChanged: (int v) => _saveSettings(
-                    settings.copyWith(maxStoredFreezes: v),
-                  ),
-                ),
-                _Stepper(
-                  label: AppStrings.freezeSettingWindow,
-                  value: settings.recoveryWindowDays,
-                  min: 0,
-                  max: 7,
-                  onChanged: (int v) => _saveSettings(
-                    settings.copyWith(recoveryWindowDays: v),
-                  ),
-                ),
-                _Stepper(
-                  label: AppStrings.freezeSettingEarn,
-                  value: settings.earnEveryStreakDays,
-                  min: 0,
-                  max: 60,
-                  zeroText: AppStrings.freezeEarnOff,
-                  onChanged: (int v) => _saveSettings(
-                    settings.copyWith(earnEveryStreakDays: v),
-                  ),
-                ),
+                Text(AppStrings.freezeRulesTitle, style: textTheme.titleSmall),
+                const SizedBox(height: AppSpacing.s),
+                for (final String line in AppStrings.freezeRulesLines(
+                  start: FreezeRules.startingFreezes,
+                  every: FreezeRules.earnEveryStreakDays,
+                  baseMax: FreezeRules.baseMaxFreezes,
+                  bonusMax: FreezeRules.bonusMaxFreezes,
+                  bonusDays: FreezeRules.bonusUnlockStreakDays,
+                  window: FreezeRules.recoveryWindowDays,
+                ))
+                  _bullet(line, textTheme),
               ],
             ),
           ),
@@ -312,60 +368,6 @@ class _StreakSettingsScreenState extends State<StreakSettingsScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text(AppStrings.streakSettingsTitle)),
       body: body,
-    );
-  }
-
-  Future<void> _saveSettings(FreezeSettings settings) {
-    return _run(
-      () => context.read<StreakController>().freezeRepository.saveSettings(settings),
-    );
-  }
-}
-
-/// Label with minus / plus buttons.
-class _Stepper extends StatelessWidget {
-  const _Stepper({
-    required this.label,
-    required this.value,
-    required this.min,
-    required this.max,
-    required this.onChanged,
-    this.zeroText,
-  });
-
-  final String label;
-  final int value;
-  final int min;
-  final int max;
-  final String? zeroText;
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final TextTheme textTheme = Theme.of(context).textTheme;
-    final String shown = (value == 0 && zeroText != null) ? zeroText! : '$value';
-    return Row(
-      children: [
-        Expanded(child: Text(label, style: textTheme.bodyMedium)),
-        IconButton(
-          tooltip: '$label -',
-          icon: const Icon(Icons.remove_circle_outline),
-          onPressed: value > min ? () => onChanged(value - 1) : null,
-        ),
-        SizedBox(
-          width: 40,
-          child: Text(
-            shown,
-            textAlign: TextAlign.center,
-            style: textTheme.titleMedium,
-          ),
-        ),
-        IconButton(
-          tooltip: '$label +',
-          icon: const Icon(Icons.add_circle_outline),
-          onPressed: value < max ? () => onChanged(value + 1) : null,
-        ),
-      ],
     );
   }
 }

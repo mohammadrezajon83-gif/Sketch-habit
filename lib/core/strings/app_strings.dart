@@ -262,9 +262,10 @@ class AppStrings {
     'A day counts when you save at least one drawing with an image for that '
         'calendar day. Several drawings on one day count once.',
     'Every day with a drawing adds 1 to your streak.',
-    'Rest days and Streak Freeze days keep your streak alive, but they are '
-        'not drawing days. They add nothing to your streak or to your '
+    'Each week you choose ONE rest day. On that day you can skip drawing and '
+        'keep your streak. A rest day adds nothing to your streak or to your '
         'drawing-day total.',
+    'A Streak Freeze protects one day in the same way. It also adds nothing.',
     'Any other missed day sets your current streak back to 0. Your longest '
         'streak record and your total drawing days are never lost.',
     'Today is never a miss. You can still draw before midnight.',
@@ -347,8 +348,9 @@ class AppStrings {
   static const String progressEmpty =
       'Add a drawing and your charts will appear here.';
   static const String progressNote =
-      'Practice Activity shows how often and how long you draw. '
-      'It does not measure how good your drawings are.';
+      'Drawing time comes from the minutes you enter on each drawing, and '
+      'from the timer once it is added. Practice Activity shows how often '
+      'and how long you draw. It does not measure how good your drawings are.';
 
   static const String heatmapTitle = 'Activity heatmap';
   static const String heatMonth = 'Month';
@@ -378,4 +380,66 @@ class AppStrings {
       '$period: $days drawing days, $drawings drawings';
 
   static String barLabel(String label, String value) => '$label: $value';
+
+  // ---------- Rest day and fixed freeze rules ----------
+  static const String restThisWeekTitle = 'This week\'s rest day';
+  static const String restExplain =
+      'Choose one rest day each week. On that day you can skip drawing '
+      'without losing your streak. Once you choose, it is locked until '
+      'next week.';
+  static const String restNotChosen =
+      'You have not chosen a rest day for this week yet.';
+  static const String restPickHint = 'Choose from today until Sunday:';
+  static const String restConfirmTitle = 'Choose this rest day?';
+  static const String restConfirmAction = 'Choose';
+  static const String restPromptTitle = 'Choose this week\'s rest day';
+  static const String restPromptBody =
+      'Pick one day this week when you can rest without losing your streak.';
+  static const String restPromptButton = 'Choose rest day';
+
+  static String restChosen(String date) => 'Rest day this week: $date';
+
+  static String restLockedUntil(String date) =>
+      'Locked until next week starts on $date.';
+
+  static String restConfirmMessage(String date) =>
+      '$date will be your rest day this week. You cannot change it until '
+      'next week.';
+
+  static String restChosenSnack(String date) => 'Rest day set for $date';
+
+  static const String restErrInvalid = 'That date is not valid.';
+  static const String restErrNotThisWeek =
+      'You can only choose a day in the current week.';
+  static const String restErrAlreadyChosen =
+      'You already chose a rest day for this week. You can change it when '
+      'next week starts.';
+  static const String restErrPast =
+      'A rest day must be today or a later day this week.';
+
+  static const String freezeRulesTitle = 'Freeze rules';
+
+  static List<String> freezeRulesLines({
+    required int start,
+    required int every,
+    required int baseMax,
+    required int bonusMax,
+    required int bonusDays,
+    required int window,
+  }) {
+    return <String>[
+      'You start with $start Streak Freezes.',
+      'Every $every days of streak earns 1 more freeze.',
+      'You can keep up to $baseMax freezes. When your streak reaches '
+          '$bonusDays days, your limit grows to $bonusMax for good.',
+      'A freeze protects one day: today, tomorrow, or a day you missed up '
+          'to $window days ago (the recovery window).',
+      'You always choose when to use a freeze. It is never used '
+          'automatically, and it never counts as a drawing day.',
+    ];
+  }
+
+  static String freezeLimitLine(int max, bool bonus) => bonus
+      ? 'Your limit is $max freezes (bonus unlocked).'
+      : 'Your limit is $max freezes.';
 }

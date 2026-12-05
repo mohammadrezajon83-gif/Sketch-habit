@@ -8,14 +8,14 @@ StreakResult run(
   Set<String> active, {
   String now = today,
   Set<String> frozen = const <String>{},
-  Set<int> rest = const <int>{},
+  Set<String> rest = const <String>{},
   StreakPolicy policy = const StreakPolicy(),
 }) {
   return StreakEngine.compute(
     activeDates: active,
     today: now,
     frozenDates: frozen,
-    restWeekdays: rest,
+    restDates: rest,
     policy: policy,
   );
 }
@@ -128,7 +128,7 @@ void main() {
     final StreakResult r = run(
       <String>{'2026-12-04', '2026-12-07'},
       now: '2026-12-07',
-      rest: <int>{6, 7},
+      rest: <String>{'2026-12-05', '2026-12-06'},
     );
     expect(r.currentStreak, 2);
     expect(r.totalActiveDays, 2);
@@ -139,7 +139,7 @@ void main() {
     final StreakResult r = run(
       <String>{'2026-12-04', '2026-12-07'},
       now: '2026-12-07',
-      rest: <int>{6, 7},
+      rest: <String>{'2026-12-05', '2026-12-06'},
       policy: const StreakPolicy(restDaysPreserveStreak: false),
     );
     expect(r.currentStreak, 1);
@@ -149,7 +149,7 @@ void main() {
   test('today being a rest day without a drawing is fine', () {
     final StreakResult r = run(
       <String>{'2026-12-04'},
-      rest: <int>{6},
+      rest: <String>{'2026-12-05'},
     );
     expect(r.currentStreak, 1);
     expect(r.activeToday, isFalse);

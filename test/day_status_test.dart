@@ -9,7 +9,7 @@ DayStatus status(
   String day, {
   Set<String> active = const <String>{},
   Set<String> frozen = const <String>{},
-  Set<int> rest = const <int>{},
+  Set<String> rest = const <String>{},
   StreakPolicy policy = const StreakPolicy(),
   String? first,
 }) {
@@ -18,7 +18,7 @@ DayStatus status(
     today: today,
     activeDates: active,
     frozenDates: frozen,
-    restWeekdays: rest,
+    restDates: rest,
     policy: policy,
     firstActiveDate: first,
   );
@@ -53,7 +53,7 @@ void main() {
 
   test('a rest day is a rest day when the policy keeps the streak', () {
     expect(
-      status('2026-12-04', rest: {5}, first: '2026-12-01'), // Friday
+      status('2026-12-04', rest: {'2026-12-04'}, first: '2026-12-01'), // Friday
       DayStatus.rest,
     );
   });
@@ -62,7 +62,7 @@ void main() {
     expect(
       status(
         '2026-12-04',
-        rest: {5},
+        rest: {'2026-12-04'},
         policy: const StreakPolicy(restDaysPreserveStreak: false),
         first: '2026-12-01',
       ),

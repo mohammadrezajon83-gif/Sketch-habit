@@ -9,12 +9,15 @@ import '../../data/repositories/freeze_repository.dart';
 import '../../data/repositories/streak_repository.dart';
 import '../../domain/models/drawing.dart';
 import '../../domain/streak/day_status.dart';
+import '../../domain/stats/stats_helpers.dart';
+import '../../domain/streak/freeze_rules.dart';
 import '../../domain/streak/streak_engine.dart';
 import '../../state/drawings_controller.dart';
 import '../../state/navigation_controller.dart';
 import '../../state/streak_controller.dart';
 import '../sketchbook/add_edit_drawing_screen.dart';
 import '../sketchbook/drawing_detail_screen.dart';
+import '../settings/streak_settings_screen.dart';
 import '../sketchbook/widgets/drawing_image.dart';
 import 'day_drawings_screen.dart';
 import 'freeze_actions.dart';
@@ -74,7 +77,7 @@ class HomeScreen extends StatelessWidget {
       final FreezeStatus? freeze = controller.freezeStatus;
       final String? missedDay = freeze == null
           ? null
-          : _recentMissedDay(summary, freeze.settings.recoveryWindowDays);
+          : _recentMissedDay(summary, FreezeRules.recoveryWindowDays);
 
       String message;
       if (result.activeToday) {
@@ -84,6 +87,11 @@ class HomeScreen extends StatelessWidget {
       } else {
         message = AppStrings.homeMessageStart;
       }
+
+      // Once there is a first drawing, ask for this week's rest day.
+      final String thisWeek = weekStartKey(summary.today);
+      final bool needsRestDay = summary.firstActiveDate != null &&
+          !summary.restDates.any((String d) => weekStartKey(d) == thisWeek);
 
       body = ListView(
         padding: const EdgeInsets.all(AppSpacing.m),
@@ -157,6 +165,17 @@ class HomeScreen extends StatelessWidget {
               ),
             ],
           ),
+          if (needsRestDay) ...[
+            const SizedBox(height: AppSpacing.m),
+            _RestPromptCard(
+              onChoose: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (BuildContext context) =>
+                      const StreakSettingsScreen(),
+                ),
+              ),
+            ),
+          ],
           if (missedDay != null && freeze != null) ...[
             const SizedBox(height: AppSpacing.m),
             _FreezePromptCard(
@@ -414,6 +433,50 @@ class _TodayStripState extends State<_TodayStrip> {
           ),
         );
       },
+    );
+  }
+}
+
+class _RestPromptCard extends StatelessWidget {
+  const _RestPromptCard({required this.onChoose});
+
+  final VoidCallback onChoose;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.bedtime_outlined, color: scheme.primary),
+              const SizedBox(width: AppSpacing.s),
+              Expanded(
+                child: Text(
+                  AppStrings.restPromptTitle,
+                  style: textTheme.titleMedium,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            AppStrings.restPromptBody,
+            style: textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.s),
+          FilledButton.tonalIcon(
+            onPressed: onChoose,
+            icon: const Icon(Icons.bedtime_outlined),
+            label: const Text(AppStrings.restPromptButton),
+          ),
+        ],
+      ),
     );
   }
 }

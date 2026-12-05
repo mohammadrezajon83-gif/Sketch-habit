@@ -36,7 +36,10 @@ class StreakController extends ChangeNotifier {
     if (!enabled) return;
     try {
       final StreakSummary summary = await repository.load();
-      await freezeRepository.awardEarnedFreezes(summary.result);
+      await freezeRepository.awardEarnedFreezes(
+        summary.result,
+        longestRecord: summary.longestRecord,
+      );
       final FreezeStatus status = await freezeRepository.status();
       _summary = summary;
       _freezeStatus = status;
@@ -52,6 +55,12 @@ class StreakController extends ChangeNotifier {
   /// Uses one freeze for [date], then recalculates. Throws FreezeException.
   Future<void> useFreeze(String date) async {
     await freezeRepository.useFreeze(date, today: _summary?.today);
+    await refresh();
+  }
+
+  /// Chooses this week's rest day, then recalculates. Throws RestDayException.
+  Future<void> chooseRestDay(String date) async {
+    await settingsRepository.chooseRestDate(date, today: _summary?.today);
     await refresh();
   }
 

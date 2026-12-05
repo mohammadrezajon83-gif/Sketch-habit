@@ -1,4 +1,3 @@
-import '../../core/utils/date_utils.dart';
 import 'streak_engine.dart';
 
 /// How one calendar day is shown in the activity calendar.
@@ -28,15 +27,14 @@ DayStatus dayStatusFor({
   required String today,
   required Set<String> activeDates,
   required Set<String> frozenDates,
-  required Set<int> restWeekdays,
+  required Set<String> restDates,
   required StreakPolicy policy,
   required String? firstActiveDate,
 }) {
   if (day.compareTo(today) > 0) return DayStatus.none;
   if (activeDates.contains(day)) return DayStatus.active;
   if (frozenDates.contains(day)) return DayStatus.frozen;
-  if (policy.restDaysPreserveStreak &&
-      restWeekdays.contains(weekdayOfKey(day))) {
+  if (policy.restDaysPreserveStreak && restDates.contains(day)) {
     return DayStatus.rest;
   }
   if (day == today) return DayStatus.pending;

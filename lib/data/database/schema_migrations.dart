@@ -2,7 +2,7 @@
 ///
 /// Rule: NEVER edit an old version. To change the database later,
 /// add a new list at the end and raise [latestSchemaVersion] by one.
-const int latestSchemaVersion = 2;
+const int latestSchemaVersion = 3;
 
 const List<List<String>> schemaMigrations = [
   // ---------- Version 1 ----------
@@ -137,6 +137,17 @@ CREATE TABLE freeze_grants (
   grant_key TEXT NOT NULL UNIQUE,
   reason TEXT NOT NULL,
   granted_at TEXT NOT NULL
+)''',
+  ],
+  // ---------- Version 3 ----------
+  // ONE rest day per week, chosen by the user and then locked.
+  // (The old rest_days table stays in place, unused, so no data is lost.)
+  [
+    '''
+CREATE TABLE weekly_rest_days (
+  week_start TEXT PRIMARY KEY NOT NULL,
+  rest_date TEXT NOT NULL UNIQUE,
+  chosen_at TEXT NOT NULL
 )''',
   ],
 ];

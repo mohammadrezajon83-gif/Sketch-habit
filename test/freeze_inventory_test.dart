@@ -59,4 +59,39 @@ void main() {
       0,
     );
   });
+
+  test('the bigger limit only counts for events after it is unlocked', () {
+    // Limit 3, bonus limit 5 from time "5". Grants at "1" and "2" are lost
+    // (already full). Grants at "6", "7" and "8" fill up to 5.
+    final int stock = computeFreezeStock(
+      initial: 3,
+      maxStored: 3,
+      bonusMaxStored: 5,
+      bonusUnlockedAt: '5',
+      events: [grant('1'), grant('2'), grant('6'), grant('7'), grant('8')],
+    );
+    expect(stock, 5);
+  });
+
+  test('unlocking the bigger limit gives no freezes by itself', () {
+    final int stock = computeFreezeStock(
+      initial: 3,
+      maxStored: 3,
+      bonusMaxStored: 5,
+      bonusUnlockedAt: '5',
+      events: [],
+    );
+    expect(stock, 3);
+  });
+
+  test('before the unlock the normal limit still applies', () {
+    final int stock = computeFreezeStock(
+      initial: 3,
+      maxStored: 3,
+      bonusMaxStored: 5,
+      bonusUnlockedAt: '9',
+      events: [grant('1'), grant('2')],
+    );
+    expect(stock, 3);
+  });
 }

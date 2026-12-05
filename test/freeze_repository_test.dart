@@ -3,10 +3,10 @@ import 'package:sketch_habit/data/database/app_database.dart';
 import 'package:sketch_habit/data/database/schema_migrations.dart';
 import 'package:sketch_habit/data/repositories/drawing_repository.dart';
 import 'package:sketch_habit/data/repositories/freeze_repository.dart';
-import 'package:sketch_habit/data/repositories/settings_repository.dart';
 import 'package:sketch_habit/data/repositories/streak_repository.dart';
 import 'package:sketch_habit/domain/models/drawing.dart';
 import 'package:sketch_habit/domain/streak/freeze_inventory.dart';
+import 'package:sketch_habit/domain/streak/freeze_rules.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 // 2026-12-05 is a Saturday.
@@ -53,58 +53,44 @@ void main() {
   late Database db;
   late DrawingRepository drawings;
   late FreezeRepository freezes;
-  late SettingsRepository settings;
   late StreakRepository streaks;
 
   setUp(() async {
     db = await openTestDb();
     drawings = DrawingRepository(() async => db);
-    freezes = FreezeRepository(() async => db);
-    settings = SettingsRepository(() async => db);
     streaks = StreakRepository(() async => db);
+
+    // A clock that moves one second forward on every call, so the order of
+    // "earned" and "used" is always the same in every test run.
+    int ticks = 0;
+    freezes = FreezeRepository(
+      () async => db,
+      now: () {
+        ticks += 1;
+        return DateTime(2026, 12, 5, 12).add(Duration(seconds: ticks));
+      },
+    );
   });
 
   tearDown(() async {
     await db.close();
   });
 
-  group('settings', () {
-    test('defaults', () async {
-      final FreezeSettings s = await freezes.loadSettings();
-      expect(s.initialFreezes, 2);
-      expect(s.maxStoredFreezes, 5);
-      expect(s.recoveryWindowDays, 2);
-      expect(s.earnEveryStreakDays, 7);
-      expect((await freezes.status()).available, 2);
-    });
+  test('the rules are the ones we decided', () {
+    expect(FreezeRules.startingFreezes, 3);
+    expect(FreezeRules.baseMaxFreezes, 3);
+    expect(FreezeRules.bonusMaxFreezes, 5);
+    expect(FreezeRules.bonusUnlockStreakDays, 30);
+    expect(FreezeRules.earnEveryStreakDays, 7);
+    expect(FreezeRules.recoveryWindowDays, 2);
+  });
 
-    test('values are saved and kept inside safe limits', () async {
-      await freezes.saveSettings(const FreezeSettings(
-        initialFreezes: 99,
-        maxStoredFreezes: -3,
-        recoveryWindowDays: 50,
-        earnEveryStreakDays: -1,
-      ));
-      final FreezeSettings s = await freezes.loadSettings();
-      expect(s.initialFreezes, 20);
-      expect(s.maxStoredFreezes, 0);
-      expect(s.recoveryWindowDays, 7);
-      expect(s.earnEveryStreakDays, 0);
-    });
-
-    test('rest days can be switched on and off', () async {
-      await settings.setRestWeekday(6, true);
-      await settings.setRestWeekday(7, true);
-      expect(await settings.getRestWeekdays(), <int>{6, 7});
-      await settings.setRestWeekday(6, false);
-      expect(await settings.getRestWeekdays(), <int>{7});
-    });
-
-    test('rest policy defaults to keeping the streak', () async {
-      expect(await settings.getRestPreservesStreak(), isTrue);
-      await settings.setRestPreservesStreak(false);
-      expect(await settings.getRestPreservesStreak(), isFalse);
-    });
+  test('you start with 3 freezes and a limit of 3', () async {
+    final FreezeStatus s = await freezes.status();
+    expect(s.available, 3);
+    expect(s.maxStored, 3);
+    expect(s.bonusUnlocked, isFalse);
+    expect(s.earnedCount, 0);
   });
 
   group('using a freeze', () {
@@ -115,14 +101,13 @@ void main() {
     test('uses one freeze for one day', () async {
       await freezes.useFreeze('2026-12-03', today: today);
       final FreezeStatus status = await freezes.status();
-      expect(status.available, 1);
+      expect(status.available, 2);
       expect(status.usedDates, <String>['2026-12-03']);
     });
 
     test('a freeze does not create a drawing day', () async {
       await freezes.useFreeze('2026-12-03', today: today);
-      final rows = await db.query('drawing_activities');
-      expect(rows.length, 1);
+      expect((await db.query('drawing_activities')).length, 1);
       final StreakSummary s = await streaks.load(today: today);
       expect(s.result.totalActiveDays, 1);
     });
@@ -133,7 +118,7 @@ void main() {
         freezes.useFreeze('2026-12-03', today: today),
         freezeError(FreezeError.alreadyFrozen),
       );
-      expect((await freezes.status()).available, 1);
+      expect((await freezes.status()).available, 2);
     });
 
     test('a day with a drawing needs no freeze', () async {
@@ -143,7 +128,7 @@ void main() {
         freezes.useFreeze('2026-12-04', today: today),
         freezeError(FreezeError.alreadyDrawn),
       );
-      expect((await freezes.status()).available, 2);
+      expect((await freezes.status()).available, 3);
     });
 
     test('too old for the recovery window', () async {
@@ -151,12 +136,6 @@ void main() {
         freezes.useFreeze('2026-12-02', today: today),
         freezeError(FreezeError.tooOld),
       );
-    });
-
-    test('a bigger window allows older days', () async {
-      await freezes.saveSettings(const FreezeSettings(recoveryWindowDays: 4));
-      await freezes.useFreeze('2026-12-02', today: today);
-      expect((await freezes.status()).usedDates, <String>['2026-12-02']);
     });
 
     test('tomorrow is allowed, the day after is not', () async {
@@ -167,27 +146,27 @@ void main() {
       );
     });
 
-    test('no freezes left', () async {
-      await freezes.saveSettings(const FreezeSettings(initialFreezes: 0));
+    test('after 3 freezes there are none left', () async {
+      await freezes.useFreeze('2026-12-03', today: today);
+      await freezes.useFreeze('2026-12-04', today: today);
+      await freezes.useFreeze('2026-12-05', today: today);
+      expect((await freezes.status()).available, 0);
       await expectLater(
-        freezes.useFreeze('2026-12-03', today: today),
+        freezes.useFreeze('2026-12-06', today: today),
         freezeError(FreezeError.noFreezes),
       );
     });
 
-    test('a rest day needs no freeze when rest days keep the streak', () async {
-      await settings.setRestWeekday(6, true); // Saturday = 2026-12-05
+    test('a rest day needs no freeze', () async {
+      await db.insert('weekly_rest_days', <String, Object?>{
+        'week_start': '2026-11-30',
+        'rest_date': '2026-12-05',
+        'chosen_at': '2026-12-01T08:00:00',
+      });
       await expectLater(
         freezes.useFreeze('2026-12-05', today: today),
         freezeError(FreezeError.restDay),
       );
-    });
-
-    test('a rest day can be frozen when rest days are ignored', () async {
-      await settings.setRestWeekday(6, true);
-      await settings.setRestPreservesStreak(false);
-      await freezes.useFreeze('2026-12-05', today: today);
-      expect((await freezes.status()).usedDates, <String>['2026-12-05']);
     });
 
     test('a bad date is rejected', () async {
@@ -233,40 +212,65 @@ void main() {
       }
     }
 
-    test('a 7 day streak earns one freeze, only once', () async {
+    test('7 streak days earn one freeze, only once', () async {
       await sevenDayStreak();
+      // Use one first (tomorrow), so there is room to earn one back.
+      await freezes.useFreeze('2026-12-06', today: today);
+      expect((await freezes.status()).available, 2);
+
       final StreakSummary s = await streaks.load(today: today);
       expect(s.result.currentStreak, 7);
 
-      await freezes.awardEarnedFreezes(s.result);
-      await freezes.awardEarnedFreezes(s.result);
+      await freezes.awardEarnedFreezes(s.result, longestRecord: 7);
+      await freezes.awardEarnedFreezes(s.result, longestRecord: 7);
 
       final FreezeStatus status = await freezes.status();
       expect(status.earnedCount, 1);
       expect(status.available, 3);
     });
 
-    test('earning can be switched off', () async {
-      await freezes.saveSettings(const FreezeSettings(earnEveryStreakDays: 0));
+    test('earned freezes above the limit of 3 are not stored', () async {
       await sevenDayStreak();
       final StreakSummary s = await streaks.load(today: today);
-      await freezes.awardEarnedFreezes(s.result);
-      expect((await freezes.status()).earnedCount, 0);
-    });
-
-    test('stored freezes never go above the maximum', () async {
-      await freezes.saveSettings(const FreezeSettings(maxStoredFreezes: 2));
-      await sevenDayStreak();
-      final StreakSummary s = await streaks.load(today: today);
-      await freezes.awardEarnedFreezes(s.result);
-      expect((await freezes.status()).available, 2);
+      await freezes.awardEarnedFreezes(s.result, longestRecord: 7);
+      expect((await freezes.status()).available, 3);
     });
 
     test('a short streak earns nothing', () async {
       await drawings.insertDrawing(make('2026-12-05'));
       final StreakSummary s = await streaks.load(today: today);
-      await freezes.awardEarnedFreezes(s.result);
+      await freezes.awardEarnedFreezes(s.result, longestRecord: 1);
       expect((await freezes.status()).earnedCount, 0);
+    });
+
+    test('a 30 day streak unlocks the limit of 5', () async {
+      await sevenDayStreak();
+      final StreakSummary s = await streaks.load(today: today);
+
+      await freezes.awardEarnedFreezes(s.result, longestRecord: 30);
+
+      final FreezeStatus status = await freezes.status();
+      expect(status.bonusUnlocked, isTrue);
+      expect(status.maxStored, 5);
+      // The reward gives room, not freezes: 3 + the one earned after unlock.
+      expect(status.available, 4);
+    });
+
+    test('the bigger limit stays after the streak breaks', () async {
+      await sevenDayStreak();
+      final StreakSummary s = await streaks.load(today: today);
+      await freezes.awardEarnedFreezes(s.result, longestRecord: 30);
+      // Later the streak is short again, but the longest record is 30.
+      await freezes.awardEarnedFreezes(s.result, longestRecord: 30);
+      expect((await freezes.status()).maxStored, 5);
+    });
+
+    test('before 30 days the limit stays 3', () async {
+      await sevenDayStreak();
+      final StreakSummary s = await streaks.load(today: today);
+      await freezes.awardEarnedFreezes(s.result, longestRecord: 29);
+      expect((await freezes.status()).maxStored, 3);
+      expect((await freezes.status()).bonusUnlocked, isFalse);
     });
   });
 }

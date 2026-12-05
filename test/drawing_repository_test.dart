@@ -348,7 +348,11 @@ void main() {
     test('a stored rest day keeps the streak alive', () async {
       await repo.insertDrawing(make('a', date: '2026-12-04')); // Friday
       await repo.insertDrawing(make('b', date: '2026-12-06')); // Sunday
-      await db.insert('rest_days', {'weekday': 6}); // Saturday
+      await db.insert('weekly_rest_days', {
+        'week_start': '2026-11-30',
+        'rest_date': '2026-12-05', // Saturday
+        'chosen_at': '2026-12-01T08:00:00',
+      });
 
       final StreakSummary s = await streaks.load(today: '2026-12-06');
       expect(s.result.currentStreak, 2);

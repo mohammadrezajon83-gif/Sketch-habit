@@ -2,72 +2,27 @@ import 'package:sqflite/sqflite.dart';
 
 import '../../core/utils/date_utils.dart';
 import '../../domain/streak/freeze_inventory.dart';
+import '../../domain/streak/freeze_rules.dart';
 import '../../domain/streak/streak_engine.dart';
 import 'drawing_repository.dart';
 import 'settings_repository.dart';
 
-int _clampInt(int value, int low, int high) {
-  if (value < low) return low;
-  if (value > high) return high;
-  return value;
-}
-
-/// What the user can configure about Streak Freezes.
-class FreezeSettings {
-  const FreezeSettings({
-    this.initialFreezes = 2,
-    this.maxStoredFreezes = 5,
-    this.recoveryWindowDays = 2,
-    this.earnEveryStreakDays = 7,
-  });
-
-  /// Freezes you start with.
-  final int initialFreezes;
-
-  /// You can never store more than this many.
-  final int maxStoredFreezes;
-
-  /// A missed day can be protected up to this many days later.
-  final int recoveryWindowDays;
-
-  /// Earn one freeze each time your streak grows by this many days.
-  /// 0 means: earning is switched off.
-  final int earnEveryStreakDays;
-
-  FreezeSettings normalized() {
-    return FreezeSettings(
-      initialFreezes: _clampInt(initialFreezes, 0, 20),
-      maxStoredFreezes: _clampInt(maxStoredFreezes, 0, 20),
-      recoveryWindowDays: _clampInt(recoveryWindowDays, 0, 7),
-      earnEveryStreakDays: _clampInt(earnEveryStreakDays, 0, 60),
-    );
-  }
-
-  FreezeSettings copyWith({
-    int? initialFreezes,
-    int? maxStoredFreezes,
-    int? recoveryWindowDays,
-    int? earnEveryStreakDays,
-  }) {
-    return FreezeSettings(
-      initialFreezes: initialFreezes ?? this.initialFreezes,
-      maxStoredFreezes: maxStoredFreezes ?? this.maxStoredFreezes,
-      recoveryWindowDays: recoveryWindowDays ?? this.recoveryWindowDays,
-      earnEveryStreakDays: earnEveryStreakDays ?? this.earnEveryStreakDays,
-    );
-  }
-}
-
 class FreezeStatus {
   const FreezeStatus({
     required this.available,
-    required this.settings,
+    required this.maxStored,
+    required this.bonusUnlocked,
     required this.usedDates,
     required this.earnedCount,
   });
 
   final int available;
-  final FreezeSettings settings;
+
+  /// The most freezes you can keep right now (3, or 5 after the bonus).
+  final int maxStored;
+
+  /// true after a streak of 30 days was reached.
+  final bool bonusUnlocked;
 
   /// Days protected by a freeze, newest first.
   final List<String> usedDates;
@@ -76,35 +31,19 @@ class FreezeStatus {
   final int earnedCount;
 }
 
+/// Streak Freezes with FIXED rules (see FreezeRules).
 class FreezeRepository {
-  FreezeRepository(this._dbProvider);
+  FreezeRepository(this._dbProvider, {DateTime Function()? now})
+      : _now = now ?? DateTime.now;
 
   final DatabaseProvider _dbProvider;
-
-  Future<FreezeSettings> loadSettings() async {
-    final Database db = await _dbProvider();
-    return _loadSettings(db);
-  }
-
-  Future<void> saveSettings(FreezeSettings settings) async {
-    final FreezeSettings s = settings.normalized();
-    final Database db = await _dbProvider();
-    await db.transaction((Transaction txn) async {
-      await SettingsStore.set(txn, SettingKeys.freezeInitial, '${s.initialFreezes}');
-      await SettingsStore.set(txn, SettingKeys.freezeMax, '${s.maxStoredFreezes}');
-      await SettingsStore.set(txn, SettingKeys.freezeWindow, '${s.recoveryWindowDays}');
-      await SettingsStore.set(
-        txn,
-        SettingKeys.freezeEarnEvery,
-        '${s.earnEveryStreakDays}',
-      );
-    });
-  }
+  final DateTime Function() _now;
 
   Future<FreezeStatus> status() async {
     final Database db = await _dbProvider();
-    final FreezeSettings settings = await _loadSettings(db);
-    final int stock = await _currentStock(db, settings);
+    final String? unlockedAt =
+        await SettingsStore.get(db, SettingKeys.freezeBonusUnlockedAt);
+    final int stock = await _currentStock(db, unlockedAt);
     final List<Map<String, Object?>> used = await db.query(
       'streak_freezes',
       columns: <String>['protected_date'],
@@ -114,7 +53,10 @@ class FreezeRepository {
         await db.rawQuery('SELECT COUNT(*) FROM freeze_grants');
     return FreezeStatus(
       available: stock,
-      settings: settings,
+      maxStored: unlockedAt != null
+          ? FreezeRules.bonusMaxFreezes
+          : FreezeRules.baseMaxFreezes,
+      bonusUnlocked: unlockedAt != null,
       usedDates: used
           .map((Map<String, Object?> r) => r['protected_date'] as String)
           .toList(),
@@ -122,14 +64,32 @@ class FreezeRepository {
     );
   }
 
-  /// Gives the freezes the user has earned with the CURRENT streak.
-  /// Safe to call again and again: each milestone of each streak is paid once.
-  Future<void> awardEarnedFreezes(StreakResult result) async {
+  /// Applies the earning rules. Safe to call again and again:
+  /// - every [FreezeRules.earnEveryStreakDays] days of the CURRENT streak earn
+  ///   one freeze (each milestone of each streak is paid only once)
+  /// - the first time the longest streak reaches
+  ///   [FreezeRules.bonusUnlockStreakDays], the bigger limit unlocks for good
+  Future<void> awardEarnedFreezes(
+    StreakResult result, {
+    required int longestRecord,
+  }) async {
     final Database db = await _dbProvider();
-    final FreezeSettings settings = await _loadSettings(db);
-    final int every = settings.earnEveryStreakDays;
+
+    if (longestRecord >= FreezeRules.bonusUnlockStreakDays) {
+      final String? existing =
+          await SettingsStore.get(db, SettingKeys.freezeBonusUnlockedAt);
+      if (existing == null) {
+        await SettingsStore.set(
+          db,
+          SettingKeys.freezeBonusUnlockedAt,
+          _now().toIso8601String(),
+        );
+      }
+    }
+
+    final int every = FreezeRules.earnEveryStreakDays;
     final String? start = result.currentStreakStart;
-    if (every <= 0 || start == null || result.currentStreak < every) return;
+    if (start == null || result.currentStreak < every) return;
 
     await db.transaction((Transaction txn) async {
       for (int milestone = every;
@@ -140,7 +100,7 @@ class FreezeRepository {
           <String, Object?>{
             'grant_key': 'streak:$start:$milestone',
             'reason': 'streak_milestone',
-            'granted_at': DateTime.now().toIso8601String(),
+            'granted_at': _now().toIso8601String(),
           },
           conflictAlgorithm: ConflictAlgorithm.ignore,
         );
@@ -151,21 +111,21 @@ class FreezeRepository {
   /// Uses ONE freeze to protect [date]. Only called after the user confirms.
   /// A freeze never creates a drawing and never counts as a drawing day.
   Future<void> useFreeze(String date, {String? today}) async {
-    final String todayDate = today ?? todayKey();
+    final String todayDate = today ?? todayKey(_now());
     final Database db = await _dbProvider();
 
     await db.transaction((Transaction txn) async {
       if (!isValidDateKey(date)) {
         throw const FreezeException(FreezeError.invalidDate);
       }
-      final FreezeSettings settings = await _loadSettings(txn);
 
-      final String oldest = addDaysToKey(todayDate, -settings.recoveryWindowDays);
+      final String oldest =
+          addDaysToKey(todayDate, -FreezeRules.recoveryWindowDays);
       final String newest = addDaysToKey(todayDate, 1);
       if (date.compareTo(oldest) < 0) {
-        throw FreezeException(
+        throw const FreezeException(
           FreezeError.tooOld,
-          windowDays: settings.recoveryWindowDays,
+          windowDays: FreezeRules.recoveryWindowDays,
         );
       }
       if (date.compareTo(newest) > 0) {
@@ -192,15 +152,13 @@ class FreezeRepository {
         throw const FreezeException(FreezeError.alreadyFrozen);
       }
 
-      final List<Map<String, Object?>> restRows = await txn.query(
-        'rest_days',
-        where: 'weekday = ?',
-        whereArgs: <Object?>[weekdayOfKey(date)],
+      final List<Map<String, Object?>> rest = await txn.query(
+        'weekly_rest_days',
+        where: 'rest_date = ?',
+        whereArgs: <Object?>[date],
         limit: 1,
       );
-      final bool restPreserves =
-          (await SettingsStore.get(txn, SettingKeys.restDaysPreserve)) != '0';
-      if (restRows.isNotEmpty && restPreserves) {
+      if (rest.isNotEmpty) {
         throw const FreezeException(FreezeError.restDay);
       }
 
@@ -212,7 +170,9 @@ class FreezeRepository {
         throw const FreezeException(FreezeError.nothingToProtect);
       }
 
-      final int stock = await _currentStock(txn, settings);
+      final String? unlockedAt =
+          await SettingsStore.get(txn, SettingKeys.freezeBonusUnlockedAt);
+      final int stock = await _currentStock(txn, unlockedAt);
       if (stock <= 0) {
         throw const FreezeException(FreezeError.noFreezes);
       }
@@ -221,40 +181,14 @@ class FreezeRepository {
         'streak_freezes',
         <String, Object?>{
           'protected_date': date,
-          'used_at': DateTime.now().toIso8601String(),
+          'used_at': _now().toIso8601String(),
         },
         conflictAlgorithm: ConflictAlgorithm.abort,
       );
     });
   }
 
-  Future<FreezeSettings> _loadSettings(DatabaseExecutor ex) async {
-    const FreezeSettings defaults = FreezeSettings();
-    return FreezeSettings(
-      initialFreezes: await SettingsStore.getInt(
-        ex,
-        SettingKeys.freezeInitial,
-        defaults.initialFreezes,
-      ),
-      maxStoredFreezes: await SettingsStore.getInt(
-        ex,
-        SettingKeys.freezeMax,
-        defaults.maxStoredFreezes,
-      ),
-      recoveryWindowDays: await SettingsStore.getInt(
-        ex,
-        SettingKeys.freezeWindow,
-        defaults.recoveryWindowDays,
-      ),
-      earnEveryStreakDays: await SettingsStore.getInt(
-        ex,
-        SettingKeys.freezeEarnEvery,
-        defaults.earnEveryStreakDays,
-      ),
-    ).normalized();
-  }
-
-  Future<int> _currentStock(DatabaseExecutor ex, FreezeSettings s) async {
+  Future<int> _currentStock(DatabaseExecutor ex, String? bonusUnlockedAt) async {
     final List<Map<String, Object?>> grants =
         await ex.query('freeze_grants', columns: <String>['granted_at']);
     final List<Map<String, Object?>> uses =
@@ -266,8 +200,10 @@ class FreezeRepository {
         FreezeEvent(timestamp: u['used_at'] as String, isGrant: false),
     ];
     return computeFreezeStock(
-      initial: s.initialFreezes,
-      maxStored: s.maxStoredFreezes,
+      initial: FreezeRules.startingFreezes,
+      maxStored: FreezeRules.baseMaxFreezes,
+      bonusMaxStored: FreezeRules.bonusMaxFreezes,
+      bonusUnlockedAt: bonusUnlockedAt,
       events: events,
     );
   }

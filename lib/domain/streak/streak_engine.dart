@@ -48,12 +48,12 @@ class StreakResult {
 class StreakEngine {
   StreakEngine._();
 
-  /// [restWeekdays] use Monday = 1 ... Sunday = 7.
+  /// [restDates] are the days the user chose as the weekly rest day.
   static StreakResult compute({
     required Set<String> activeDates,
     required String today,
     Set<String> frozenDates = const <String>{},
-    Set<int> restWeekdays = const <int>{},
+    Set<String> restDates = const <String>{},
     StreakPolicy policy = const StreakPolicy(),
   }) {
     final List<String> active = activeDates
@@ -88,7 +88,7 @@ class StreakEngine {
         run += 1;
         runEnd = day;
         if (run > longest) longest = run;
-      } else if (_isProtected(day, frozenDates, restWeekdays, policy)) {
+      } else if (_isProtected(day, frozenDates, restDates, policy)) {
         if (run > 0) runEnd = day;
       } else if (day != today) {
         run = 0;
@@ -115,12 +115,11 @@ class StreakEngine {
   static bool _isProtected(
     String day,
     Set<String> frozenDates,
-    Set<int> restWeekdays,
+    Set<String> restDates,
     StreakPolicy policy,
   ) {
     if (frozenDates.contains(day)) return true;
-    if (policy.restDaysPreserveStreak &&
-        restWeekdays.contains(weekdayOfKey(day))) {
+    if (policy.restDaysPreserveStreak && restDates.contains(day)) {
       return true;
     }
     return false;

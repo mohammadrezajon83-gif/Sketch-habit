@@ -32,7 +32,7 @@ DayStatus statusOfDay(StreakSummary summary, String day) {
     today: summary.today,
     activeDates: summary.activeDates,
     frozenDates: summary.frozenDates,
-    restWeekdays: summary.restWeekdays,
+    restDates: summary.restDates,
     policy: summary.policy,
     firstActiveDate: summary.firstActiveDate,
   );

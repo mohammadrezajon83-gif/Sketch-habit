@@ -12,7 +12,7 @@ class StreakSummary {
     required this.today,
     required this.activeDates,
     required this.frozenDates,
-    required this.restWeekdays,
+    required this.restDates,
     required this.policy,
     required this.firstActiveDate,
   });
@@ -28,7 +28,7 @@ class StreakSummary {
   /// Raw data, used by the calendar to colour each day.
   final Set<String> activeDates;
   final Set<String> frozenDates;
-  final Set<int> restWeekdays;
+  final Set<String> restDates;
   final StreakPolicy policy;
   final String? firstActiveDate;
 }
@@ -47,13 +47,11 @@ class StreakRepository {
         await db.query('drawing_activities', columns: <String>['activity_date']);
     final List<Map<String, Object?>> frozenRows =
         await db.query('streak_freezes', columns: <String>['protected_date']);
-    final List<Map<String, Object?>> restRows =
-        await db.query('rest_days', columns: <String>['weekday']);
+    final List<Map<String, Object?>> restRows = await db
+        .query('weekly_rest_days', columns: <String>['rest_date']);
 
-    final String? policyValue =
-        await SettingsStore.get(db, SettingKeys.restDaysPreserve);
-    final StreakPolicy policy =
-        StreakPolicy(restDaysPreserveStreak: policyValue != '0');
+    // A chosen rest day always keeps the streak alive.
+    const StreakPolicy policy = StreakPolicy();
 
     final Set<String> activeDates = activeRows
         .map((Map<String, Object?> r) => r['activity_date'] as String)
@@ -61,13 +59,14 @@ class StreakRepository {
     final Set<String> frozenDates = frozenRows
         .map((Map<String, Object?> r) => r['protected_date'] as String)
         .toSet();
-    final Set<int> restWeekdays =
-        restRows.map((Map<String, Object?> r) => r['weekday'] as int).toSet();
+    final Set<String> restDates = restRows
+        .map((Map<String, Object?> r) => r['rest_date'] as String)
+        .toSet();
 
     final StreakResult result = StreakEngine.compute(
       activeDates: activeDates,
       frozenDates: frozenDates,
-      restWeekdays: restWeekdays,
+      restDates: restDates,
       today: todayDate,
       policy: policy,
     );
@@ -94,7 +93,7 @@ class StreakRepository {
       today: todayDate,
       activeDates: activeDates,
       frozenDates: frozenDates,
-      restWeekdays: restWeekdays,
+      restDates: restDates,
       policy: policy,
       firstActiveDate: firstActive,
     );
