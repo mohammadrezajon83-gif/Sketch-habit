@@ -6,6 +6,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common_widgets.dart';
 import '../../state/db_controller.dart';
 import '../../state/theme_controller.dart';
+import 'streak_settings_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -15,6 +16,7 @@ class SettingsScreen extends StatelessWidget {
     final ThemeController controller = context.watch<ThemeController>();
     final DbController db = context.watch<DbController>();
     final TextTheme textTheme = Theme.of(context).textTheme;
+    final ColorScheme scheme = Theme.of(context).colorScheme;
 
     String dbText;
     switch (db.status) {
@@ -69,6 +71,41 @@ class SettingsScreen extends StatelessWidget {
                     },
                   ),
                 ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.m),
+          AppCard(
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (BuildContext context) =>
+                      const StreakSettingsScreen(),
+                ),
+              );
+            },
+            child: Row(
+              children: [
+                Icon(Icons.local_fire_department, color: scheme.primary),
+                const SizedBox(width: AppSpacing.m),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        AppStrings.streakSettingsTitle,
+                        style: textTheme.titleMedium,
+                      ),
+                      Text(
+                        AppStrings.streakSettingsSubtitle,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right),
               ],
             ),
           ),

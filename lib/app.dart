@@ -5,11 +5,14 @@ import 'core/strings/app_strings.dart';
 import 'core/theme/app_theme.dart';
 import 'data/database/app_database.dart';
 import 'data/repositories/drawing_repository.dart';
+import 'data/repositories/freeze_repository.dart';
+import 'data/repositories/settings_repository.dart';
 import 'data/repositories/streak_repository.dart';
 import 'features/shell/main_shell.dart';
 import 'services/image_storage_service.dart';
 import 'state/db_controller.dart';
 import 'state/drawings_controller.dart';
+import 'state/navigation_controller.dart';
 import 'state/streak_controller.dart';
 import 'state/theme_controller.dart';
 
@@ -27,7 +30,10 @@ class _SketchHabitAppState extends State<SketchHabitApp> {
   late final ImageStorageService _storage;
   late final DrawingRepository _drawingRepository;
   late final StreakRepository _streakRepository;
+  late final FreezeRepository _freezeRepository;
+  late final SettingsRepository _settingsRepository;
   late final ThemeController _themeController;
+  late final NavigationController _navigationController;
   late final DbController _dbController;
   late final StreakController _streakController;
   late final DrawingsController _drawingsController;
@@ -35,13 +41,20 @@ class _SketchHabitAppState extends State<SketchHabitApp> {
   @override
   void initState() {
     super.initState();
+    final DatabaseProvider db = () => AppDatabase.instance.database;
+
     _storage = ImageStorageService();
-    _drawingRepository = DrawingRepository(() => AppDatabase.instance.database);
-    _streakRepository = StreakRepository(() => AppDatabase.instance.database);
+    _drawingRepository = DrawingRepository(db);
+    _streakRepository = StreakRepository(db);
+    _freezeRepository = FreezeRepository(db);
+    _settingsRepository = SettingsRepository(db);
     _themeController = ThemeController();
+    _navigationController = NavigationController();
     _dbController = DbController();
     _streakController = StreakController(
       repository: _streakRepository,
+      freezeRepository: _freezeRepository,
+      settingsRepository: _settingsRepository,
       enabled: widget.initDatabase,
     );
     _drawingsController = DrawingsController(
@@ -63,6 +76,7 @@ class _SketchHabitAppState extends State<SketchHabitApp> {
     _drawingsController.dispose();
     _streakController.dispose();
     _dbController.dispose();
+    _navigationController.dispose();
     _themeController.dispose();
     super.dispose();
   }
@@ -72,6 +86,9 @@ class _SketchHabitAppState extends State<SketchHabitApp> {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider<ThemeController>.value(value: _themeController),
+        ChangeNotifierProvider<NavigationController>.value(
+          value: _navigationController,
+        ),
         ChangeNotifierProvider<DbController>.value(value: _dbController),
         ChangeNotifierProvider<StreakController>.value(
           value: _streakController,

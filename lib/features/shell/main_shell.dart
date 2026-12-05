@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/strings/app_strings.dart';
+import '../../state/navigation_controller.dart';
 import '../../state/streak_controller.dart';
 import '../achievements/achievements_screen.dart';
 import '../home/home_screen.dart';
@@ -17,8 +18,6 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
-  int _index = 0;
-
   static const List<Widget> _screens = [
     HomeScreen(),
     SketchbookScreen(),
@@ -50,11 +49,12 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    final NavigationController nav = context.watch<NavigationController>();
     return Scaffold(
-      body: IndexedStack(index: _index, children: _screens),
+      body: IndexedStack(index: nav.index, children: _screens),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (int i) => setState(() => _index = i),
+        selectedIndex: nav.index,
+        onDestinationSelected: nav.goTo,
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.home_outlined),

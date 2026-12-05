@@ -2,7 +2,7 @@
 ///
 /// Rule: NEVER edit an old version. To change the database later,
 /// add a new list at the end and raise [latestSchemaVersion] by one.
-const int latestSchemaVersion = 1;
+const int latestSchemaVersion = 2;
 
 const List<List<String>> schemaMigrations = [
   // ---------- Version 1 ----------
@@ -127,5 +127,16 @@ CREATE TABLE mood_entries (
     'CREATE INDEX idx_sessions_activity_date ON drawing_sessions(activity_date)',
     'CREATE INDEX idx_prompts_category ON drawing_prompts(category)',
     'CREATE INDEX idx_mood_activity_date ON mood_entries(activity_date)',
+  ],
+  // ---------- Version 2 ----------
+  // Streak Freezes the user has EARNED (usage stays in streak_freezes).
+  [
+    '''
+CREATE TABLE freeze_grants (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  grant_key TEXT NOT NULL UNIQUE,
+  reason TEXT NOT NULL,
+  granted_at TEXT NOT NULL
+)''',
   ],
 ];

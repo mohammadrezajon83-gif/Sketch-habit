@@ -34,6 +34,7 @@ class DrawingsController extends ChangeNotifier {
   bool _gridView = true;
   String? _error;
   int _loadToken = 0;
+  int _revision = 0;
   bool _disposed = false;
 
   List<Drawing> get items => List<Drawing>.unmodifiable(_items);
@@ -43,6 +44,9 @@ class DrawingsController extends ChangeNotifier {
   bool get hasMore => _hasMore;
   bool get isGridView => _gridView;
   String? get error => _error;
+
+  /// Goes up after every successful reload. Screens use it to refresh.
+  int get revision => _revision;
 
   void _notify() {
     if (!_disposed) notifyListeners();
@@ -69,6 +73,7 @@ class DrawingsController extends ChangeNotifier {
         ..addAll(page);
       _hasMore = page.length == pageSize;
       _tags = tags;
+      _revision += 1;
     } catch (e) {
       if (token != _loadToken) return;
       _error = e.toString();

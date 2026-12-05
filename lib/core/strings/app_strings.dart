@@ -198,4 +198,139 @@ class AppStrings {
         return id;
     }
   }
+
+  // ---------- Calendar and Home (phase 3) ----------
+  static const List<String> monthsLong = <String>[
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+
+  static const List<String> weekdaysShort = <String>[
+    'Mon',
+    'Tue',
+    'Wed',
+    'Thu',
+    'Fri',
+    'Sat',
+    'Sun',
+  ];
+
+  static const List<String> weekdaysLong = <String>[
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+  ];
+
+  static const String calendarPrev = 'Previous month';
+  static const String calendarNext = 'Next month';
+  static const String legendDrawn = 'Drawn';
+  static const String legendFreeze = 'Freeze';
+  static const String legendRest = 'Rest day';
+  static const String legendMissed = 'Missed';
+  static const String statusDrawn = 'drawing day';
+  static const String statusFrozen = 'protected by a Streak Freeze';
+  static const String statusRest = 'rest day';
+  static const String statusMissed = 'missed day';
+  static const String statusToday = 'today, not drawn yet';
+  static const String dayEmpty = 'No drawings on this day.';
+  static const String dayAddForDate = 'Add a drawing for this day';
+  static const String homeTodayDrawings = 'Today\'s drawings';
+  static const String quickAdd = 'Add drawing';
+  static const String quickSketchbook = 'Sketchbook';
+  static const String quickProgress = 'Progress';
+
+  // ---------- Streak Freeze and rules (phase 4) ----------
+  static const String streakSettingsTitle = 'Streak & Freezes';
+  static const String streakSettingsSubtitle =
+      'Rules, rest days and Streak Freezes';
+  static const String rulesTitle = 'How your streak works';
+  static const List<String> streakRules = <String>[
+    'A day counts when you save at least one drawing with an image for that '
+        'calendar day. Several drawings on one day count once.',
+    'Every day with a drawing adds 1 to your streak.',
+    'Rest days and Streak Freeze days keep your streak alive, but they are '
+        'not drawing days. They add nothing to your streak or to your '
+        'drawing-day total.',
+    'Any other missed day sets your current streak back to 0. Your longest '
+        'streak record and your total drawing days are never lost.',
+    'Today is never a miss. You can still draw before midnight.',
+    'If you edit, move or delete a drawing, your current streak is '
+        'calculated again. Your longest-streak record only ever goes up.',
+  ];
+
+  static const String restDaysTitle = 'Weekly rest days';
+  static const String restDaysExplain =
+      'Pick the days when you do not plan to draw.';
+  static const String restPolicyTitle = 'Rest days keep my streak';
+  static const String restPolicyOn =
+      'A rest day without a drawing will not break your streak.';
+  static const String restPolicyOff =
+      'Rest days are ignored. Skipping one breaks your streak.';
+
+  static const String freezeTitle = 'Streak Freezes';
+  static const String freezeExplain =
+      'A freeze protects exactly one calendar day. You activate it yourself '
+      'and it is never used automatically. It can protect today, tomorrow, '
+      'or a missed day inside the recovery window. A freeze is not a '
+      'drawing day.';
+  static const String freezeSettingInitial = 'Starting freezes';
+  static const String freezeSettingMax = 'Maximum stored';
+  static const String freezeSettingWindow = 'Recovery window (days)';
+  static const String freezeSettingEarn = 'Earn a freeze every (streak days)';
+  static const String freezeEarnOff = 'Off';
+  static const String freezeProtectButton = 'Protect a day';
+  static const String freezeHistoryTitle = 'Freeze history';
+  static const String freezeHistoryEmpty = 'No freezes used yet.';
+  static const String freezeUseButton = 'Use a Streak Freeze';
+  static const String freezeConfirmTitle = 'Use a Streak Freeze?';
+  static const String freezeConfirmAction = 'Use freeze';
+
+  static String freezeAvailable(int count) =>
+      count == 1 ? '1 freeze available' : '$count freezes available';
+
+  static String freezeEarnedInfo(int count) =>
+      'Freezes earned so far: $count';
+
+  static String freezeMissedTitle(String date) => 'You missed $date';
+
+  static String freezeMissedBody(int available) => available > 0
+      ? 'Use a Streak Freeze to protect this day. You have $available left.'
+      : 'You have no Streak Freezes left.';
+
+  static String freezeConfirmMessage(String date, int left) =>
+      'This protects $date and uses 1 freeze ($left left). It keeps your '
+      'streak alive but does not count as a drawing day.';
+
+  static String freezeUsed(String date) => 'Streak Freeze used for $date';
+
+  static const String freezeErrInvalid = 'That date is not valid.';
+  static const String freezeErrTooEarly =
+      'You can only protect today, tomorrow, or a day in the past.';
+  static const String freezeErrAlreadyDrawn =
+      'You already drew on that day, so it needs no freeze.';
+  static const String freezeErrAlreadyFrozen =
+      'That day is already protected by a freeze.';
+  static const String freezeErrRestDay =
+      'That day is already a rest day, so it needs no freeze.';
+  static const String freezeErrNothingToProtect =
+      'There is nothing to protect before your first drawing.';
+  static const String freezeErrNoFreezes = 'You have no Streak Freezes left.';
+
+  static String freezeErrTooOld(int window) => window == 0
+      ? 'Past days can no longer be protected (the recovery window is 0).'
+      : 'A missed day can be protected for up to $window days afterwards.';
 }

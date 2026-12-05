@@ -3,13 +3,23 @@ import 'package:provider/provider.dart';
 
 import '../../core/strings/app_strings.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/date_utils.dart';
 import '../../core/widgets/common_widgets.dart';
+import '../../data/repositories/freeze_repository.dart';
 import '../../data/repositories/streak_repository.dart';
+import '../../domain/models/drawing.dart';
+import '../../domain/streak/day_status.dart';
 import '../../domain/streak/streak_engine.dart';
+import '../../state/drawings_controller.dart';
+import '../../state/navigation_controller.dart';
 import '../../state/streak_controller.dart';
 import '../sketchbook/add_edit_drawing_screen.dart';
+import '../sketchbook/drawing_detail_screen.dart';
+import '../sketchbook/widgets/drawing_image.dart';
+import 'day_drawings_screen.dart';
+import 'freeze_actions.dart';
+import 'widgets/activity_calendar.dart';
 
-/// Simple Home for now. The full Home (calendar, quick actions) comes next.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
@@ -19,6 +29,23 @@ class HomeScreen extends StatelessWidget {
         builder: (BuildContext context) => const AddEditDrawingScreen(),
       ),
     );
+  }
+
+  void _openDay(BuildContext context, String date) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => DayDrawingsScreen(date: date),
+      ),
+    );
+  }
+
+  /// The most recent missed day that a freeze could still protect.
+  String? _recentMissedDay(StreakSummary summary, int windowDays) {
+    for (int back = 1; back <= windowDays; back++) {
+      final String day = addDaysToKey(summary.today, -back);
+      if (statusOfDay(summary, day) == DayStatus.missed) return day;
+    }
+    return null;
   }
 
   @override
@@ -44,6 +71,10 @@ class HomeScreen extends StatelessWidget {
     } else {
       final StreakResult result = summary.result;
       final ColorScheme scheme = Theme.of(context).colorScheme;
+      final FreezeStatus? freeze = controller.freezeStatus;
+      final String? missedDay = freeze == null
+          ? null
+          : _recentMissedDay(summary, freeze.settings.recoveryWindowDays);
 
       String message;
       if (result.activeToday) {
@@ -126,6 +157,14 @@ class HomeScreen extends StatelessWidget {
               ),
             ],
           ),
+          if (missedDay != null && freeze != null) ...[
+            const SizedBox(height: AppSpacing.m),
+            _FreezePromptCard(
+              date: missedDay,
+              available: freeze.available,
+              onUse: () => confirmAndUseFreeze(context, missedDay),
+            ),
+          ],
           const SizedBox(height: AppSpacing.m),
           AppCard(
             child: Column(
@@ -154,6 +193,10 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (result.activeToday) ...[
+                  const SizedBox(height: AppSpacing.m),
+                  _TodayStrip(date: summary.today),
+                ],
                 const SizedBox(height: AppSpacing.m),
                 SizedBox(
                   width: double.infinity,
@@ -170,6 +213,36 @@ class HomeScreen extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(height: AppSpacing.m),
+          AppCard(
+            child: ActivityCalendar(
+              summary: summary,
+              onDayTap: (String date) => _openDay(context, date),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.m),
+          Wrap(
+            spacing: AppSpacing.s,
+            runSpacing: AppSpacing.s,
+            children: [
+              FilledButton.tonalIcon(
+                onPressed: () => _openAdd(context),
+                icon: const Icon(Icons.add),
+                label: const Text(AppStrings.quickAdd),
+              ),
+              FilledButton.tonalIcon(
+                onPressed: () => context.read<NavigationController>().goTo(1),
+                icon: const Icon(Icons.photo_library_outlined),
+                label: const Text(AppStrings.quickSketchbook),
+              ),
+              FilledButton.tonalIcon(
+                onPressed: () => context.read<NavigationController>().goTo(2),
+                icon: const Icon(Icons.insights_outlined),
+                label: const Text(AppStrings.quickProgress),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.l),
         ],
       );
     }
@@ -213,6 +286,134 @@ class _StatTile extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _FreezePromptCard extends StatelessWidget {
+  const _FreezePromptCard({
+    required this.date,
+    required this.available,
+    required this.onUse,
+  });
+
+  final String date;
+  final int available;
+  final VoidCallback onUse;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.ac_unit, color: Color(0xFF4FA3D1)),
+              const SizedBox(width: AppSpacing.s),
+              Expanded(
+                child: Text(
+                  AppStrings.freezeMissedTitle(formatDateKey(date)),
+                  style: textTheme.titleMedium,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            AppStrings.freezeMissedBody(available),
+            style: textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          if (available > 0) ...[
+            const SizedBox(height: AppSpacing.s),
+            FilledButton.tonalIcon(
+              onPressed: onUse,
+              icon: const Icon(Icons.ac_unit),
+              label: const Text(AppStrings.freezeUseButton),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Small row of today's drawings.
+class _TodayStrip extends StatefulWidget {
+  const _TodayStrip({required this.date});
+
+  final String date;
+
+  @override
+  State<_TodayStrip> createState() => _TodayStripState();
+}
+
+class _TodayStripState extends State<_TodayStrip> {
+  Future<List<Drawing>>? _future;
+  int _revision = -1;
+  String? _loadedDate;
+
+  @override
+  Widget build(BuildContext context) {
+    final DrawingsController controller = context.watch<DrawingsController>();
+    if (_future == null ||
+        _revision != controller.revision ||
+        _loadedDate != widget.date) {
+      _revision = controller.revision;
+      _loadedDate = widget.date;
+      _future = controller.repository.getByDate(widget.date);
+    }
+
+    return FutureBuilder<List<Drawing>>(
+      future: _future,
+      builder: (BuildContext context, AsyncSnapshot<List<Drawing>> snapshot) {
+        final List<Drawing> drawings = snapshot.data ?? const <Drawing>[];
+        if (drawings.isEmpty) return const SizedBox.shrink();
+        return SizedBox(
+          height: 84,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: drawings.length,
+            separatorBuilder: (BuildContext context, int index) =>
+                const SizedBox(width: AppSpacing.s),
+            itemBuilder: (BuildContext context, int index) {
+              final Drawing drawing = drawings[index];
+              return Semantics(
+                button: true,
+                label: drawing.title.isEmpty
+                    ? AppStrings.untitled
+                    : drawing.title,
+                child: GestureDetector(
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (BuildContext context) =>
+                            DrawingDetailScreen(drawingId: drawing.id),
+                      ),
+                    );
+                  },
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: SizedBox(
+                      width: 84,
+                      height: 84,
+                      child: DrawingImage(
+                        relativePath:
+                            drawing.thumbnailPath ?? drawing.imagePath,
+                        cacheWidth: 200,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      },
     );
   }
 }
