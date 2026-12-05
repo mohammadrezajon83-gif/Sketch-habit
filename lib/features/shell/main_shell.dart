@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/strings/app_strings.dart';
+import '../../state/streak_controller.dart';
 import '../achievements/achievements_screen.dart';
 import '../home/home_screen.dart';
 import '../progress/progress_screen.dart';
@@ -14,7 +16,7 @@ class MainShell extends StatefulWidget {
   State<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
+class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   int _index = 0;
 
   static const List<Widget> _screens = [
@@ -24,6 +26,27 @@ class _MainShellState extends State<MainShell> {
     AchievementsScreen(),
     SettingsScreen(),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// When the app comes back to the screen, the date may have changed
+  /// (for example after midnight), so the streak is calculated again.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      context.read<StreakController>().refresh();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
