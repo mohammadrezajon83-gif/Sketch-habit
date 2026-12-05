@@ -137,9 +137,10 @@ void main() {
     });
 
     test('a day with a drawing needs no freeze', () async {
-      await drawings.insertDrawing(make('2026-12-02'));
+      // 12-04 is inside the 2-day recovery window of "today" (12-05).
+      await drawings.insertDrawing(make('2026-12-04'));
       await expectLater(
-        freezes.useFreeze('2026-12-02', today: today),
+        freezes.useFreeze('2026-12-04', today: today),
         freezeError(FreezeError.alreadyDrawn),
       );
       expect((await freezes.status()).available, 2);

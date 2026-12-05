@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/strings/app_strings.dart';
 import '../../state/navigation_controller.dart';
+import '../../state/stats_controller.dart';
 import '../../state/streak_controller.dart';
 import '../achievements/achievements_screen.dart';
 import '../home/home_screen.dart';
@@ -44,6 +45,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && mounted) {
       context.read<StreakController>().refresh();
+      context.read<StatsController>().reload();
     }
   }
 

@@ -7,12 +7,14 @@ import 'data/database/app_database.dart';
 import 'data/repositories/drawing_repository.dart';
 import 'data/repositories/freeze_repository.dart';
 import 'data/repositories/settings_repository.dart';
+import 'data/repositories/stats_repository.dart';
 import 'data/repositories/streak_repository.dart';
 import 'features/shell/main_shell.dart';
 import 'services/image_storage_service.dart';
 import 'state/db_controller.dart';
 import 'state/drawings_controller.dart';
 import 'state/navigation_controller.dart';
+import 'state/stats_controller.dart';
 import 'state/streak_controller.dart';
 import 'state/theme_controller.dart';
 
@@ -32,9 +34,11 @@ class _SketchHabitAppState extends State<SketchHabitApp> {
   late final StreakRepository _streakRepository;
   late final FreezeRepository _freezeRepository;
   late final SettingsRepository _settingsRepository;
+  late final StatsRepository _statsRepository;
   late final ThemeController _themeController;
   late final NavigationController _navigationController;
   late final DbController _dbController;
+  late final StatsController _statsController;
   late final StreakController _streakController;
   late final DrawingsController _drawingsController;
 
@@ -48,9 +52,14 @@ class _SketchHabitAppState extends State<SketchHabitApp> {
     _streakRepository = StreakRepository(db);
     _freezeRepository = FreezeRepository(db);
     _settingsRepository = SettingsRepository(db);
+    _statsRepository = StatsRepository(db);
     _themeController = ThemeController();
     _navigationController = NavigationController();
     _dbController = DbController();
+    _statsController = StatsController(
+      repository: _statsRepository,
+      enabled: widget.initDatabase,
+    );
     _streakController = StreakController(
       repository: _streakRepository,
       freezeRepository: _freezeRepository,
@@ -60,21 +69,29 @@ class _SketchHabitAppState extends State<SketchHabitApp> {
     _drawingsController = DrawingsController(
       repository: _drawingRepository,
       storage: _storage,
-      onDataChanged: _streakController.refresh,
+      onDataChanged: _onDataChanged,
       enabled: widget.initDatabase,
     );
 
     if (widget.initDatabase) {
       _dbController.init();
       _streakController.refresh();
+      _statsController.reload();
       _drawingsController.reload();
     }
+  }
+
+  /// Called after any drawing is added, edited or deleted.
+  Future<void> _onDataChanged() async {
+    await _streakController.refresh();
+    await _statsController.reload();
   }
 
   @override
   void dispose() {
     _drawingsController.dispose();
     _streakController.dispose();
+    _statsController.dispose();
     _dbController.dispose();
     _navigationController.dispose();
     _themeController.dispose();
@@ -93,6 +110,7 @@ class _SketchHabitAppState extends State<SketchHabitApp> {
         ChangeNotifierProvider<StreakController>.value(
           value: _streakController,
         ),
+        ChangeNotifierProvider<StatsController>.value(value: _statsController),
         ChangeNotifierProvider<DrawingsController>.value(
           value: _drawingsController,
         ),

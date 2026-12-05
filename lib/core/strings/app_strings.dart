@@ -333,4 +333,49 @@ class AppStrings {
   static String freezeErrTooOld(int window) => window == 0
       ? 'Past days can no longer be protected (the recovery window is 0).'
       : 'A missed day can be protected for up to $window days afterwards.';
+
+  // ---------- Progress (phase 5) ----------
+  static const String statCurrentStreak = 'Current streak';
+  static const String statTotalDrawings = 'Drawings';
+  static const String statSessions = 'Sessions';
+  static const String statTime = 'Drawing time';
+  static const String statAvgSession = 'Average session';
+  static const String statWeek = 'Drawing days this week';
+  static const String statMonth = 'Drawing days this month';
+  static const String progressLoading = 'Loading your progress...';
+  static const String progressError = 'Could not load your progress.';
+  static const String progressEmpty =
+      'Add a drawing and your charts will appear here.';
+  static const String progressNote =
+      'Practice Activity shows how often and how long you draw. '
+      'It does not measure how good your drawings are.';
+
+  static const String heatmapTitle = 'Activity heatmap';
+  static const String heatMonth = 'Month';
+  static const String heatYear = 'Year';
+  static const String heatLess = 'Less';
+  static const String heatMore = 'More';
+  static const String heatPrev = 'Previous';
+  static const String heatNext = 'Next';
+
+  static const String chartDrawingsByMonth = 'Drawings per month';
+  static const String chartHoursByMonth = 'Drawing hours per month';
+  static const String chartFrequency = 'Drawing days per month';
+  static const String chartWeekly = 'Drawing days per week';
+  static const String chartCategories = 'Categories';
+  static const String chartYearly = 'Drawing days per year';
+  static const String chartUncategorized = 'No category';
+  static const String chartLast12Months = 'Last 12 months';
+  static const String chartLast12Weeks = 'Last 12 weeks, from Monday';
+
+  static String durationLabel(double minutes) {
+    if (minutes <= 0) return '0 min';
+    if (minutes < 60) return '${minutes.round()} min';
+    return '${(minutes / 60).toStringAsFixed(1)} h';
+  }
+
+  static String heatmapSummary(String period, int days, int drawings) =>
+      '$period: $days drawing days, $drawings drawings';
+
+  static String barLabel(String label, String value) => '$label: $value';
 }
