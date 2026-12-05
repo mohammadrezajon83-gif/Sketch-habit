@@ -26,6 +26,17 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Restore signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "Secret DEBUG_KEYSTORE_B64 is missing. Add it in the repo Settings first."
+            exit 1
+          fi
+          mkdir -p ~/.android
+          echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+
       - name: Install SQLite for tests
         run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
 
