@@ -36,6 +36,8 @@ jobs:
           fi
           mkdir -p ~/.android
           echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+          echo "Key file restored:"
+          keytool -list -keystore ~/.android/debug.keystore -storepass android | head -6
 
       - name: Install SQLite for tests
         run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
@@ -53,6 +55,19 @@ jobs:
 
       - name: Build release APK
         run: flutter build apk --release
+
+      - name: Check the APK is signed with the fixed key
+        run: |
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          echo "--- version used for this build ---"
+          grep -E "flutter.version" android/local.properties || true
+          echo "--- signing certificate of the APK ---"
+          keytool -printcert -jarfile "$APK" | tee /tmp/cert.txt
+          if ! grep -q "SHA256: 2E:8A:D8:B8:DA:7F:9B:0E:EC:B8:07:23:3F:75:32:09:2D:FA:4E:CD:8F:E9:0E:CC:3D:5F:F0:B5:34:D9:3B:DB" /tmp/cert.txt; then
+            echo "ERROR: the APK is NOT signed with the fixed key."
+            exit 1
+          fi
+          echo "OK: the APK is signed with the fixed key."
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
