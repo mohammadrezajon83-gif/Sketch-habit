@@ -1,7 +1,7 @@
 name: sketch_habit
 description: Daily Drawing Habit and Digital Sketchbook
 publish_to: "none"
-version: 0.4.2+6
+version: 0.4.3+7
 
 environment:
   sdk: ^3.6.0
