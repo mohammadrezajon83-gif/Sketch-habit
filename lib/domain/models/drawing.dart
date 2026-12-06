@@ -17,6 +17,8 @@ class Drawing {
     required this.isFavorite,
     this.tags = const <String>[],
     this.skills = const <String>[],
+    this.sessionId,
+    this.promptId,
   });
 
   final String id;
@@ -32,6 +34,12 @@ class Drawing {
   final bool isFavorite;
   final List<String> tags;
   final List<String> skills;
+
+  /// The timer session this drawing belongs to (if any).
+  final String? sessionId;
+
+  /// The drawing prompt this drawing answers (if any).
+  final String? promptId;
 
   factory Drawing.fromRow(
     Map<String, Object?> row, {
@@ -52,6 +60,8 @@ class Drawing {
       isFavorite: ((row['is_favorite'] as int?) ?? 0) == 1,
       tags: tags,
       skills: skills,
+      sessionId: row['session_id'] as String?,
+      promptId: row['prompt_id'] as String?,
     );
   }
 
@@ -68,6 +78,8 @@ class Drawing {
       'category': category,
       'notes': notes,
       'is_favorite': isFavorite ? 1 : 0,
+      'session_id': sessionId,
+      'prompt_id': promptId,
     };
   }
 
@@ -96,6 +108,8 @@ class Drawing {
       isFavorite: isFavorite ?? this.isFavorite,
       tags: tags ?? this.tags,
       skills: skills ?? this.skills,
+      sessionId: sessionId,
+      promptId: promptId,
     );
   }
 }
@@ -111,6 +125,8 @@ class DrawingDraft {
     this.skills = const <String>[],
     this.durationMinutes = 0,
     this.isFavorite = false,
+    this.sessionId,
+    this.promptId,
   });
 
   final String activityDate;
@@ -121,6 +137,8 @@ class DrawingDraft {
   final List<String> skills;
   final int durationMinutes;
   final bool isFavorite;
+  final String? sessionId;
+  final String? promptId;
 }
 
 /// Search and filter settings for the gallery.

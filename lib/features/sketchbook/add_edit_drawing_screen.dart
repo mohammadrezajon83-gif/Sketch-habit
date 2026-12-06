@@ -16,10 +16,20 @@ import 'widgets/drawing_image.dart';
 /// Used for both a NEW drawing and for editing the details of an existing one.
 /// When editing, the image itself is never changed.
 class AddEditDrawingScreen extends StatefulWidget {
-  const AddEditDrawingScreen({super.key, this.existing, this.initialDate});
+  const AddEditDrawingScreen({
+    super.key,
+    this.existing,
+    this.initialDate,
+    this.sessionId,
+    this.promptId,
+  });
 
   final Drawing? existing;
   final String? initialDate;
+
+  /// A new drawing can be linked to a timer session or to a prompt.
+  final String? sessionId;
+  final String? promptId;
 
   @override
   State<AddEditDrawingScreen> createState() => _AddEditDrawingScreenState();
@@ -146,6 +156,8 @@ class _AddEditDrawingScreenState extends State<AddEditDrawingScreen> {
             skills: _skills.toList(),
             durationMinutes: minutes,
             isFavorite: _favorite,
+            sessionId: widget.sessionId,
+            promptId: widget.promptId,
           ),
           rotationQuarterTurns: _rotation,
           compress: _compress,

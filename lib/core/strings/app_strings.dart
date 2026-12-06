@@ -442,4 +442,110 @@ class AppStrings {
   static String freezeLimitLine(int max, bool bonus) => bonus
       ? 'Your limit is $max freezes (bonus unlocked).'
       : 'Your limit is $max freezes.';
+
+  // ---------- Timer (phase 6) ----------
+  static const String timerTitle = 'Drawing timer';
+  static const String timerGoalTitle = 'Goal (optional)';
+  static const String timerNoGoal = 'No goal';
+  static const String timerCustom = 'Custom';
+  static const String timerStart = 'Start';
+  static const String timerPause = 'Pause';
+  static const String timerResume = 'Resume';
+  static const String timerStop = 'Stop and save';
+  static const String timerReset = 'Reset';
+  static const String timerPaused = 'Paused';
+  static const String timerRunning = 'Drawing...';
+  static const String timerGoalReached =
+      'Goal reached! Keep going, or stop when you are ready.';
+  static const String timerBackgroundNote =
+      'The timer keeps counting while the app is closed or the screen is '
+      'locked.';
+  static const String timerResetTitle = 'Throw this session away?';
+  static const String timerResetMessage =
+      'The time you counted will not be saved.';
+  static const String timerResetConfirm = 'Throw away';
+  static const String timerCustomTitle = 'Custom goal';
+  static const String timerCustomLabel = 'Minutes (1 to 600)';
+  static const String timerCustomSet = 'Set';
+  static const String timerHomeCard = 'A drawing session is in progress';
+  static const String timerOpen = 'Open timer';
+  static const String quickSession = 'Start session';
+
+  static String timerPreset(int minutes) => '$minutes min';
+
+  static String timerCustomChip(int minutes) => 'Custom: $minutes min';
+
+  static String timerGoalLine(String goal, String left) =>
+      'Goal $goal, $left left';
+
+  // ---------- Session summary ----------
+  static const String summaryTitle = 'Session finished';
+  static const String summaryDuration = 'Time (minutes)';
+  static const String summaryDurationHelp =
+      'Forgot to stop the timer? Correct the time here.';
+  static const String summaryNotes = 'Notes about this session (optional)';
+  static const String summaryDrawings = 'Drawings from this session';
+  static const String summaryNoDrawings = 'No drawings attached yet.';
+  static const String summaryAddNew = 'Add a new drawing';
+  static const String summaryAttach = 'Attach existing drawings';
+  static const String summaryDone = 'Save and finish';
+  static const String summarySaved = 'Session saved';
+
+  static String summaryTime(String clock) => 'You drew for $clock';
+
+  // ---------- Picker ----------
+  static const String pickerDone = 'Done';
+  static const String pickerEmpty = 'No drawings to choose from.';
+  static const String pickerAttachTitle = 'Choose drawings';
+
+  static String pickerSelected(int count) => '$count selected';
+
+  // ---------- Prompts (phase 6) ----------
+  static const String promptsTitle = 'Drawing prompts';
+  static const String promptsTabToday = 'Today';
+  static const String promptsTabSaved = 'Saved';
+  static const String promptsTabAll = 'All';
+  static const String promptsNone = 'No prompt available right now.';
+  static const String promptsSavedEmpty =
+      'Prompts you save for later will appear here.';
+  static const String promptsAllEmpty = 'No prompts match this filter.';
+  static const String promptCardTitle = 'Today\'s prompt';
+  static const String promptOpen = 'Open';
+  static const String promptDrawIt = 'Draw this';
+  static const String promptAttach = 'Attach existing drawings';
+  static const String promptSave = 'Save for later';
+  static const String promptUnsave = 'Remove from saved';
+  static const String promptSkip = 'Skip, give me another';
+  static const String promptComplete = 'Mark completed';
+  static const String promptUncomplete = 'Undo completed';
+  static const String promptAttachedTitle = 'Your drawings for this prompt';
+  static const String promptNoAttached = 'No drawings yet.';
+  static const String promptCustomBadge = 'Mine';
+  static const String promptNew = 'New prompt';
+  static const String promptEdit = 'Edit prompt';
+  static const String promptFieldText = 'Prompt';
+  static const String promptFieldCategory = 'Category';
+  static const String promptFieldNotes = 'Notes (optional)';
+  static const String promptTextRequired = 'Please write the prompt first.';
+  static const String promptCategoryRequired = 'Please choose a category.';
+  static const String promptDeleteTitle = 'Delete this prompt?';
+  static const String promptDeleteMessage =
+      'Your drawings are kept. Only the prompt is deleted.';
+  static const String promptFilterCategory = 'Category';
+  static const String promptFilterStatus = 'Status';
+  static const String promptFilterAny = 'All';
+  static const String promptSaved = 'Prompt saved';
+
+  static String promptStatusLabel(String status) {
+    switch (status) {
+      case 'saved':
+        return 'Saved';
+      case 'skipped':
+        return 'Skipped';
+      case 'completed':
+        return 'Completed';
+      default:
+        return 'New';
+    }
+  }
 }

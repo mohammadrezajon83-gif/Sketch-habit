@@ -8,16 +8,21 @@ import '../../core/widgets/common_widgets.dart';
 import '../../data/repositories/freeze_repository.dart';
 import '../../data/repositories/streak_repository.dart';
 import '../../domain/models/drawing.dart';
+import '../../domain/prompts/prompt.dart';
 import '../../domain/streak/day_status.dart';
 import '../../domain/stats/stats_helpers.dart';
 import '../../domain/streak/freeze_rules.dart';
 import '../../domain/streak/streak_engine.dart';
 import '../../state/drawings_controller.dart';
 import '../../state/navigation_controller.dart';
+import '../../state/prompts_controller.dart';
+import '../../state/session_controller.dart';
 import '../../state/streak_controller.dart';
 import '../sketchbook/add_edit_drawing_screen.dart';
 import '../sketchbook/drawing_detail_screen.dart';
+import '../prompts/prompts_screen.dart';
 import '../settings/streak_settings_screen.dart';
+import '../timer/timer_screen.dart';
 import '../sketchbook/widgets/drawing_image.dart';
 import 'day_drawings_screen.dart';
 import 'freeze_actions.dart';
@@ -30,6 +35,22 @@ class HomeScreen extends StatelessWidget {
     Navigator.of(context).push(
       MaterialPageRoute<bool>(
         builder: (BuildContext context) => const AddEditDrawingScreen(),
+      ),
+    );
+  }
+
+  void _openTimer(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => const TimerScreen(),
+      ),
+    );
+  }
+
+  void _openPrompts(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => const PromptsScreen(),
       ),
     );
   }
@@ -92,6 +113,9 @@ class HomeScreen extends StatelessWidget {
       final String thisWeek = weekStartKey(summary.today);
       final bool needsRestDay = summary.firstActiveDate != null &&
           !summary.restDates.any((String d) => weekStartKey(d) == thisWeek);
+      final bool hasActiveSession =
+          context.watch<SessionController>().active != null;
+      final Prompt? todayPrompt = context.watch<PromptsController>().today;
 
       body = ListView(
         padding: const EdgeInsets.all(AppSpacing.m),
@@ -165,6 +189,17 @@ class HomeScreen extends StatelessWidget {
               ),
             ],
           ),
+          if (hasActiveSession) ...[
+            const SizedBox(height: AppSpacing.m),
+            _SessionCard(onOpen: () => _openTimer(context)),
+          ],
+          if (todayPrompt != null) ...[
+            const SizedBox(height: AppSpacing.m),
+            _PromptCard(
+              prompt: todayPrompt,
+              onOpen: () => _openPrompts(context),
+            ),
+          ],
           if (needsRestDay) ...[
             const SizedBox(height: AppSpacing.m),
             _RestPromptCard(
@@ -248,6 +283,11 @@ class HomeScreen extends StatelessWidget {
                 onPressed: () => _openAdd(context),
                 icon: const Icon(Icons.add),
                 label: const Text(AppStrings.quickAdd),
+              ),
+              FilledButton.tonalIcon(
+                onPressed: () => _openTimer(context),
+                icon: const Icon(Icons.timer_outlined),
+                label: const Text(AppStrings.quickSession),
               ),
               FilledButton.tonalIcon(
                 onPressed: () => context.read<NavigationController>().goTo(1),
@@ -474,6 +514,89 @@ class _RestPromptCard extends StatelessWidget {
             onPressed: onChoose,
             icon: const Icon(Icons.bedtime_outlined),
             label: const Text(AppStrings.restPromptButton),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SessionCard extends StatelessWidget {
+  const _SessionCard({required this.onOpen});
+
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return AppCard(
+      onTap: onOpen,
+      child: Row(
+        children: [
+          Icon(Icons.timer, color: scheme.primary),
+          const SizedBox(width: AppSpacing.m),
+          Expanded(
+            child: Text(
+              AppStrings.timerHomeCard,
+              style: textTheme.titleSmall,
+            ),
+          ),
+          FilledButton.tonal(
+            onPressed: onOpen,
+            child: const Text(AppStrings.timerOpen),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PromptCard extends StatelessWidget {
+  const _PromptCard({required this.prompt, required this.onOpen});
+
+  final Prompt prompt;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return AppCard(
+      onTap: onOpen,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.lightbulb_outline, color: scheme.primary),
+              const SizedBox(width: AppSpacing.s),
+              Expanded(
+                child: Text(
+                  AppStrings.promptCardTitle,
+                  style: textTheme.titleMedium,
+                ),
+              ),
+              if (prompt.isCompleted)
+                Icon(Icons.check_circle, color: scheme.primary),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            prompt.text,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.bodyLarge,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            AppStrings.categoryLabel(prompt.category),
+            style: textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: AppSpacing.s),
+          FilledButton.tonal(
+            onPressed: onOpen,
+            child: const Text(AppStrings.promptOpen),
           ),
         ],
       ),

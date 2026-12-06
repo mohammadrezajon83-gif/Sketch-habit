@@ -168,6 +168,8 @@ class DrawingsController extends ChangeNotifier {
       isFavorite: draft.isFavorite,
       tags: draft.tags,
       skills: draft.skills,
+      sessionId: draft.sessionId,
+      promptId: draft.promptId,
     );
 
     try {

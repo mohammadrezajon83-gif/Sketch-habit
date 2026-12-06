@@ -11,6 +11,9 @@ class SettingKeys {
 
   static const String longestStreakRecord = 'longest_streak_record';
   static const String freezeBonusUnlockedAt = 'freeze_bonus_unlocked_at';
+  static const String dailyPromptDate = 'daily_prompt_date';
+  static const String dailyPromptId = 'daily_prompt_id';
+  static const String dailyPromptSalt = 'daily_prompt_salt';
 }
 
 /// Small helpers for the app_settings table. Work with a Database or a
