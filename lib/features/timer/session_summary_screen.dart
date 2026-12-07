@@ -8,8 +8,10 @@ import '../../core/utils/date_utils.dart';
 import '../../domain/models/drawing.dart';
 import '../../domain/sessions/drawing_session.dart';
 import '../../state/drawings_controller.dart';
+import '../../state/mood_controller.dart';
 import '../../state/session_controller.dart';
 import '../common/drawing_picker_screen.dart';
+import '../mood/mood_picker.dart';
 import '../sketchbook/add_edit_drawing_screen.dart';
 import '../sketchbook/drawing_detail_screen.dart';
 import '../sketchbook/widgets/drawing_image.dart';
@@ -33,6 +35,8 @@ class _SessionSummaryScreenState extends State<SessionSummaryScreen> {
   bool _loaded = false;
   bool _saving = false;
   String? _error;
+  String? _mood;
+  int? _energy;
 
   @override
   void initState() {
@@ -119,6 +123,7 @@ class _SessionSummaryScreenState extends State<SessionSummaryScreen> {
     final DrawingSession? session = _session;
     if (session == null || _saving) return;
     final SessionController controller = context.read<SessionController>();
+    final MoodController moodController = context.read<MoodController>();
     final NavigatorState navigator = Navigator.of(context);
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
 
@@ -132,6 +137,12 @@ class _SessionSummaryScreenState extends State<SessionSummaryScreen> {
         session.id,
         durationSeconds: minutes * 60,
         notes: _notes.text.trim(),
+      );
+      await moodController.saveForSession(
+        sessionId: session.id,
+        activityDate: session.activityDate,
+        mood: _mood,
+        energy: _energy,
       );
       messenger.showSnackBar(const SnackBar(content: Text(AppStrings.summarySaved)));
       navigator.pop();
@@ -257,6 +268,13 @@ class _SessionSummaryScreenState extends State<SessionSummaryScreen> {
                 label: const Text(AppStrings.summaryAttach),
               ),
             ],
+          ),
+          const SizedBox(height: AppSpacing.l),
+          MoodPicker(
+            mood: _mood,
+            energy: _energy,
+            onMoodChanged: (String? v) => setState(() => _mood = v),
+            onEnergyChanged: (int? v) => setState(() => _energy = v),
           ),
           const SizedBox(height: AppSpacing.xl),
           FilledButton(

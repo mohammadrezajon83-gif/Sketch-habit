@@ -9,7 +9,9 @@ import '../../data/repositories/streak_repository.dart';
 import '../../state/stats_controller.dart';
 import '../../state/streak_controller.dart';
 import 'widgets/activity_heatmap.dart';
+import '../skills/skills_screen.dart';
 import 'widgets/bar_chart_card.dart';
+import 'widgets/mood_insights_card.dart';
 
 class ProgressScreen extends StatelessWidget {
   const ProgressScreen({super.key});
@@ -86,6 +88,8 @@ class ProgressScreen extends StatelessWidget {
         ),
       ];
 
+      sections.add(const _SkillsCard());
+
       if (data.totalDrawings == 0) {
         sections.add(
           AppCard(
@@ -161,6 +165,8 @@ class ProgressScreen extends StatelessWidget {
         ]);
       }
 
+      sections.add(const MoodInsightsCard());
+
       sections.add(
         Text(
           AppStrings.progressNote,
@@ -227,6 +233,46 @@ class _StatTile extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _SkillsCard extends StatelessWidget {
+  const _SkillsCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return AppCard(
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (BuildContext context) => const SkillsScreen(),
+          ),
+        );
+      },
+      child: Row(
+        children: [
+          Icon(Icons.school_outlined, color: scheme.primary),
+          const SizedBox(width: AppSpacing.m),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(AppStrings.skillsTitle, style: textTheme.titleMedium),
+                Text(
+                  AppStrings.skillsSubtitle,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_right),
+        ],
       ),
     );
   }

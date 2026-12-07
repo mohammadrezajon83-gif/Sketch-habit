@@ -4,19 +4,25 @@ import 'package:provider/provider.dart';
 import 'core/strings/app_strings.dart';
 import 'core/theme/app_theme.dart';
 import 'data/database/app_database.dart';
+import 'data/repositories/achievement_repository.dart';
+import 'data/repositories/challenge_repository.dart';
 import 'data/repositories/drawing_repository.dart';
 import 'data/repositories/freeze_repository.dart';
+import 'data/repositories/mood_repository.dart';
 import 'data/repositories/prompt_repository.dart';
 import 'data/repositories/session_repository.dart';
 import 'data/repositories/settings_repository.dart';
+import 'data/repositories/skill_repository.dart';
 import 'data/repositories/stats_repository.dart';
 import 'data/repositories/streak_repository.dart';
 import 'features/shell/main_shell.dart';
 import 'services/image_storage_service.dart';
 import 'state/db_controller.dart';
 import 'state/drawings_controller.dart';
+import 'state/mood_controller.dart';
 import 'state/navigation_controller.dart';
 import 'state/prompts_controller.dart';
+import 'state/rewards_controller.dart';
 import 'state/session_controller.dart';
 import 'state/stats_controller.dart';
 import 'state/streak_controller.dart';
@@ -41,6 +47,10 @@ class _SketchHabitAppState extends State<SketchHabitApp> {
   late final StatsRepository _statsRepository;
   late final SessionRepository _sessionRepository;
   late final PromptRepository _promptRepository;
+  late final SkillRepository _skillRepository;
+  late final AchievementRepository _achievementRepository;
+  late final ChallengeRepository _challengeRepository;
+  late final MoodRepository _moodRepository;
   late final ThemeController _themeController;
   late final NavigationController _navigationController;
   late final DbController _dbController;
@@ -49,6 +59,8 @@ class _SketchHabitAppState extends State<SketchHabitApp> {
   late final DrawingsController _drawingsController;
   late final SessionController _sessionController;
   late final PromptsController _promptsController;
+  late final RewardsController _rewardsController;
+  late final MoodController _moodController;
 
   @override
   void initState() {
@@ -63,6 +75,10 @@ class _SketchHabitAppState extends State<SketchHabitApp> {
     _statsRepository = StatsRepository(db);
     _sessionRepository = SessionRepository(db);
     _promptRepository = PromptRepository(db);
+    _skillRepository = SkillRepository(db);
+    _achievementRepository = AchievementRepository(db);
+    _challengeRepository = ChallengeRepository(db);
+    _moodRepository = MoodRepository(db);
     _themeController = ThemeController();
     _navigationController = NavigationController();
     _dbController = DbController();
@@ -85,11 +101,20 @@ class _SketchHabitAppState extends State<SketchHabitApp> {
 
     _sessionController = SessionController(
       repository: _sessionRepository,
-      onDataChanged: _statsController.reload,
+      onDataChanged: _onDataChanged,
       enabled: widget.initDatabase,
     );
     _promptsController = PromptsController(
       repository: _promptRepository,
+      enabled: widget.initDatabase,
+    );
+    _rewardsController = RewardsController(
+      achievements: _achievementRepository,
+      challenges: _challengeRepository,
+      enabled: widget.initDatabase,
+    );
+    _moodController = MoodController(
+      repository: _moodRepository,
       enabled: widget.initDatabase,
     );
 
@@ -100,6 +125,9 @@ class _SketchHabitAppState extends State<SketchHabitApp> {
       _streakController.refresh();
       _statsController.reload();
       _drawingsController.reload();
+      _moodController.refresh();
+      // Run last: it needs the streak record to be up to date.
+      _streakController.refresh().then((_) => _rewardsController.evaluateAll());
     }
   }
 
@@ -107,10 +135,13 @@ class _SketchHabitAppState extends State<SketchHabitApp> {
   Future<void> _onDataChanged() async {
     await _streakController.refresh();
     await _statsController.reload();
+    await _rewardsController.evaluateAll();
   }
 
   @override
   void dispose() {
+    _moodController.dispose();
+    _rewardsController.dispose();
     _promptsController.dispose();
     _sessionController.dispose();
     _drawingsController.dispose();
@@ -141,6 +172,11 @@ class _SketchHabitAppState extends State<SketchHabitApp> {
         ChangeNotifierProvider<PromptsController>.value(
           value: _promptsController,
         ),
+        ChangeNotifierProvider<RewardsController>.value(
+          value: _rewardsController,
+        ),
+        ChangeNotifierProvider<MoodController>.value(value: _moodController),
+        Provider<SkillRepository>.value(value: _skillRepository),
         ChangeNotifierProvider<DrawingsController>.value(
           value: _drawingsController,
         ),

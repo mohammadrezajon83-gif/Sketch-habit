@@ -548,4 +548,199 @@ class AppStrings {
         return 'New';
     }
   }
+
+  // ---------- Skills (phase 7) ----------
+  static const String skillsTitle = 'Skills';
+  static const String skillsSubtitle =
+      'Practice Activity and Self-Assessed Confidence';
+  static const String skillsPracticeActivity = 'Practice Activity';
+  static const String skillsConfidence = 'Self-Assessed Confidence';
+  static const String skillsConfidenceHint =
+      'Your own rating, from 1 (just starting) to 5 (very confident). '
+      'Only you can change it.';
+  static const String skillsNote =
+      'Practice Activity shows how much you practise a skill. It does not '
+      'measure whether you are improving. Only you can judge that.';
+  static const String skillsNever = 'Not practised yet';
+  static const String skillsNotRated = 'Not rated';
+  static const String skillsClear = 'Clear rating';
+  static const String skillsRecentDrawings = 'Recent drawings';
+  static const String skillsNoDrawings =
+      'Tag a drawing with this skill and it will appear here.';
+  static const String skillsTimeNote =
+      'A timer session\'s time is shared between its drawings.';
+
+  static String skillsDrawings(int n) => n == 1 ? '1 drawing' : '$n drawings';
+
+  static String skillsDays(int n) => n == 1 ? '1 day' : '$n days';
+
+  static String skillsLast(String date) => 'Last practised $date';
+
+  static String skillsRecent(int n) => '$n in the last 30 days';
+
+  static String confidenceLabel(int level) {
+    switch (level) {
+      case 1:
+        return 'Just starting';
+      case 2:
+        return 'Learning';
+      case 3:
+        return 'Getting comfortable';
+      case 4:
+        return 'Confident';
+      case 5:
+        return 'Very confident';
+      default:
+        return '';
+    }
+  }
+
+  // ---------- Achievements (phase 7) ----------
+  static const String achNewTitle = 'Well done!';
+  static const String achContinue = 'Great';
+  static const String achLocked = 'Locked';
+  static const String achWeekTitle = 'This week\'s challenges';
+  static const String achWeekOptional =
+      'Optional. Missing a challenge never costs you anything.';
+  static const String challengeCompleted = 'Weekly challenge completed';
+  static const String challengeDone = 'Completed';
+
+  static String achUnlockedOf(int a, int b) => '$a of $b unlocked';
+
+  static String achChallengesDone(int n) =>
+      n == 1 ? '1 challenge completed' : '$n challenges completed';
+
+  static String achUnlockedOn(String date) => 'Unlocked $date';
+
+  static String achProgress(String value, String target) => '$value / $target';
+
+  static String achievementGroupTitle(String group) {
+    switch (group) {
+      case 'streak':
+        return 'Streaks';
+      case 'drawings':
+        return 'Drawings';
+      case 'time':
+        return 'Practice time';
+      case 'consistency':
+        return 'Consistency';
+      case 'challenges':
+        return 'Weekly challenges';
+      default:
+        return group;
+    }
+  }
+
+  static String achievementTitle(String id) {
+    if (id == 'streak_1') return 'First Flame';
+    if (id.startsWith('streak_')) return '${id.substring(7)}-Day Streak';
+    if (id.startsWith('drawings_')) return '${id.substring(9)} Drawings';
+    if (id.startsWith('hours_')) return '${id.substring(6)} Hours of Practice';
+    if (id == 'challenges_1') return 'Challenge Accepted';
+    if (id.startsWith('challenges_')) {
+      return '${id.substring(11)} Challenges Done';
+    }
+    switch (id) {
+      case 'consistency_week_5':
+        return 'Five-Day Week';
+      case 'consistency_month_20':
+        return 'Twenty-Day Month';
+      case 'consistency_days_100':
+        return '100 Drawing Days';
+      case 'consistency_days_365':
+        return 'A Year of Drawing';
+    }
+    return id;
+  }
+
+  static String achievementDescription(String id) {
+    if (id == 'streak_1') return 'Save your first drawing day.';
+    if (id.startsWith('streak_')) return 'Draw ${id.substring(7)} days in a row.';
+    if (id.startsWith('drawings_')) return 'Save ${id.substring(9)} drawings.';
+    if (id.startsWith('hours_')) {
+      return 'Practise for ${id.substring(6)} hours in total.';
+    }
+    if (id == 'challenges_1') return 'Complete a weekly challenge.';
+    if (id.startsWith('challenges_')) {
+      return 'Complete ${id.substring(11)} weekly challenges.';
+    }
+    switch (id) {
+      case 'consistency_week_5':
+        return 'Draw on 5 different days in one week.';
+      case 'consistency_month_20':
+        return 'Draw on 20 different days in one month.';
+      case 'consistency_days_100':
+        return 'Draw on 100 different days.';
+      case 'consistency_days_365':
+        return 'Draw on 365 different days.';
+    }
+    return '';
+  }
+
+  // ---------- Weekly challenges (phase 8) ----------
+  static const String quickChallenges = 'Challenges';
+
+  static String challengeTitle(String key, int target) {
+    switch (key) {
+      case 'sessions_5':
+        return 'Draw in $target sessions';
+      case 'portraits_7':
+        return 'Draw $target portraits';
+      case 'gestures_10':
+        return 'Make $target gesture drawings';
+      case 'anatomy_days_4':
+        return 'Practise anatomy on $target different days';
+      case 'minutes_120':
+        return 'Draw for $target minutes';
+      case 'drawings_5':
+        return 'Save $target drawings';
+      case 'days_5':
+        return 'Draw on $target different days';
+    }
+    return key;
+  }
+
+  static String challengeProgress(int progress, int target) =>
+      '${progress > target ? target : progress} / $target';
+
+  // ---------- Mood and energy (phase 8) ----------
+  static const String moodTitle = 'Mood & energy';
+  static const String moodNote =
+      'Private, and only for your own reflection. This is not medical or '
+      'psychological advice.';
+  static const String moodHowFelt = 'How did it feel? (optional, private)';
+  static const String moodEnergy = 'Energy';
+  static const String moodEnergyHelp = '1 = very low, 5 = very high';
+  static const String moodLogButton = 'Log how I feel';
+  static const String moodSheetTitle = 'How are you feeling?';
+  static const String moodSave = 'Save';
+  static const String moodSaved = 'Saved privately';
+  static const String moodNoData =
+      'Log your mood after a session, or from here, to see your own patterns.';
+  static const String moodAvgSession = 'Average session length by mood';
+  static const String moodEnergyChart = 'Average drawings per day, by energy';
+
+  static String moodMostCommon(String label, int count) =>
+      'Most common mood: $label ($count)';
+
+  static String moodMinutes(double minutes) => '${minutes.round()} min';
+
+  static String moodLabel(String id) {
+    switch (id) {
+      case 'calm':
+        return 'Calm';
+      case 'focused':
+        return 'Focused';
+      case 'inspired':
+        return 'Inspired';
+      case 'tired':
+        return 'Tired';
+      case 'frustrated':
+        return 'Frustrated';
+      case 'low_energy':
+        return 'Low Energy';
+      default:
+        return id;
+    }
+  }
 }

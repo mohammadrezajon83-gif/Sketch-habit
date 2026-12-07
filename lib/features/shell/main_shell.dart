@@ -3,9 +3,11 @@ import 'package:provider/provider.dart';
 
 import '../../core/strings/app_strings.dart';
 import '../../state/navigation_controller.dart';
+import '../../state/rewards_controller.dart';
 import '../../state/stats_controller.dart';
 import '../../state/streak_controller.dart';
 import '../achievements/achievements_screen.dart';
+import '../achievements/widgets/celebration_dialog.dart';
 import '../home/home_screen.dart';
 import '../progress/progress_screen.dart';
 import '../settings/settings_screen.dart';
@@ -27,25 +29,46 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     SettingsScreen(),
   ];
 
+  late final RewardsController _rewards;
+  bool _showingCelebration = false;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _rewards = context.read<RewardsController>();
+    _rewards.addListener(_onRewardsChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onRewardsChanged());
   }
 
   @override
   void dispose() {
+    _rewards.removeListener(_onRewardsChanged);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
+  /// Shows new achievements and finished challenges, one pop-up at a time.
+  void _onRewardsChanged() {
+    if (!mounted || _showingCelebration || !_rewards.hasPending) return;
+    _showingCelebration = true;
+    final List<Celebration> items = _rewards.takePending();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      await showCelebrationDialog(context, items);
+      _showingCelebration = false;
+      _onRewardsChanged();
+    });
+  }
+
   /// When the app comes back to the screen, the date may have changed
-  /// (for example after midnight), so the streak is calculated again.
+  /// (for example after midnight), so everything is calculated again.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && mounted) {
       context.read<StreakController>().refresh();
       context.read<StatsController>().reload();
+      _rewards.evaluateAll();
     }
   }
 

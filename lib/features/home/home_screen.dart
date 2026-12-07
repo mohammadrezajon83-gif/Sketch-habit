@@ -290,6 +290,11 @@ class HomeScreen extends StatelessWidget {
                 label: const Text(AppStrings.quickSession),
               ),
               FilledButton.tonalIcon(
+                onPressed: () => context.read<NavigationController>().goTo(3),
+                icon: const Icon(Icons.emoji_events_outlined),
+                label: const Text(AppStrings.quickChallenges),
+              ),
+              FilledButton.tonalIcon(
                 onPressed: () => context.read<NavigationController>().goTo(1),
                 icon: const Icon(Icons.photo_library_outlined),
                 label: const Text(AppStrings.quickSketchbook),
