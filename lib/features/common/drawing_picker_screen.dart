@@ -16,6 +16,8 @@ class DrawingPickerScreen extends StatefulWidget {
     required this.title,
     required this.initialSelected,
     this.onlyDate,
+    this.single = false,
+    this.loader,
   });
 
   final String title;
@@ -23,6 +25,12 @@ class DrawingPickerScreen extends StatefulWidget {
 
   /// Show only drawings of this date ("YYYY-MM-DD"), or all when null.
   final String? onlyDate;
+
+  /// true: tapping one drawing chooses it right away.
+  final bool single;
+
+  /// Where the drawings come from. Default: the newest drawings.
+  final Future<List<Drawing>> Function()? loader;
 
   @override
   State<DrawingPickerScreen> createState() => _DrawingPickerScreenState();
@@ -36,14 +44,21 @@ class _DrawingPickerScreenState extends State<DrawingPickerScreen> {
   void initState() {
     super.initState();
     _selected = <String>{...widget.initialSelected};
-    _future = context.read<DrawingsController>().repository.getPage(
-          filter: DrawingFilter(activityDate: widget.onlyDate),
-          limit: 300,
-          offset: 0,
-        );
+    final Future<List<Drawing>> Function()? loader = widget.loader;
+    _future = loader != null
+        ? loader()
+        : context.read<DrawingsController>().repository.getPage(
+              filter: DrawingFilter(activityDate: widget.onlyDate),
+              limit: 300,
+              offset: 0,
+            );
   }
 
   void _toggle(String id) {
+    if (widget.single) {
+      Navigator.of(context).pop(<String>[id]);
+      return;
+    }
     setState(() {
       if (!_selected.remove(id)) _selected.add(id);
     });
@@ -55,12 +70,15 @@ class _DrawingPickerScreenState extends State<DrawingPickerScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.title),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(_selected.toList()),
-            child: Text('${AppStrings.pickerDone} (${_selected.length})'),
-          ),
-        ],
+        actions: widget.single
+            ? null
+            : [
+                TextButton(
+                  onPressed: () =>
+                      Navigator.of(context).pop(_selected.toList()),
+                  child: Text('${AppStrings.pickerDone} (${_selected.length})'),
+                ),
+              ],
       ),
       body: FutureBuilder<List<Drawing>>(
         future: _future,

@@ -20,6 +20,7 @@ import '../../state/session_controller.dart';
 import '../../state/streak_controller.dart';
 import '../sketchbook/add_edit_drawing_screen.dart';
 import '../sketchbook/drawing_detail_screen.dart';
+import '../memories/memories_cards.dart';
 import '../prompts/prompts_screen.dart';
 import '../settings/streak_settings_screen.dart';
 import '../timer/timer_screen.dart';
@@ -200,6 +201,8 @@ class HomeScreen extends StatelessWidget {
               onOpen: () => _openPrompts(context),
             ),
           ],
+          const OnThisDayCard(),
+          const RecapReadyCard(),
           if (needsRestDay) ...[
             const SizedBox(height: AppSpacing.m),
             _RestPromptCard(

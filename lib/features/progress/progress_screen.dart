@@ -9,6 +9,7 @@ import '../../data/repositories/streak_repository.dart';
 import '../../state/stats_controller.dart';
 import '../../state/streak_controller.dart';
 import 'widgets/activity_heatmap.dart';
+import '../memories/memories_cards.dart';
 import '../skills/skills_screen.dart';
 import 'widgets/bar_chart_card.dart';
 import 'widgets/mood_insights_card.dart';
@@ -88,6 +89,7 @@ class ProgressScreen extends StatelessWidget {
         ),
       ];
 
+      sections.add(const MemoriesSection());
       sections.add(const _SkillsCard());
 
       if (data.totalDrawings == 0) {

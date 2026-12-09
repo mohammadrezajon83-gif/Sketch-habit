@@ -8,6 +8,7 @@ import 'data/repositories/achievement_repository.dart';
 import 'data/repositories/challenge_repository.dart';
 import 'data/repositories/drawing_repository.dart';
 import 'data/repositories/freeze_repository.dart';
+import 'data/repositories/memories_repository.dart';
 import 'data/repositories/mood_repository.dart';
 import 'data/repositories/prompt_repository.dart';
 import 'data/repositories/session_repository.dart';
@@ -51,6 +52,7 @@ class _SketchHabitAppState extends State<SketchHabitApp> {
   late final AchievementRepository _achievementRepository;
   late final ChallengeRepository _challengeRepository;
   late final MoodRepository _moodRepository;
+  late final MemoriesRepository _memoriesRepository;
   late final ThemeController _themeController;
   late final NavigationController _navigationController;
   late final DbController _dbController;
@@ -79,6 +81,7 @@ class _SketchHabitAppState extends State<SketchHabitApp> {
     _achievementRepository = AchievementRepository(db);
     _challengeRepository = ChallengeRepository(db);
     _moodRepository = MoodRepository(db);
+    _memoriesRepository = MemoriesRepository(db);
     _themeController = ThemeController();
     _navigationController = NavigationController();
     _dbController = DbController();
@@ -177,6 +180,7 @@ class _SketchHabitAppState extends State<SketchHabitApp> {
         ),
         ChangeNotifierProvider<MoodController>.value(value: _moodController),
         Provider<SkillRepository>.value(value: _skillRepository),
+        Provider<MemoriesRepository>.value(value: _memoriesRepository),
         ChangeNotifierProvider<DrawingsController>.value(
           value: _drawingsController,
         ),

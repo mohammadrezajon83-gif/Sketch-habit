@@ -2,7 +2,7 @@
 ///
 /// Rule: NEVER edit an old version. To change the database later,
 /// add a new list at the end and raise [latestSchemaVersion] by one.
-const int latestSchemaVersion = 3;
+const int latestSchemaVersion = 4;
 
 const List<List<String>> schemaMigrations = [
   // ---------- Version 1 ----------
@@ -149,5 +149,25 @@ CREATE TABLE weekly_rest_days (
   rest_date TEXT NOT NULL UNIQUE,
   chosen_at TEXT NOT NULL
 )''',
+  ],
+  // ---------- Version 4 ----------
+  // Monthly recaps (the user's chosen highlights and "final" state) and
+  // personal art events for the timeline.
+  [
+    '''
+CREATE TABLE monthly_recaps (
+  month_key TEXT PRIMARY KEY NOT NULL,
+  highlights TEXT NOT NULL DEFAULT '',
+  finalized_at TEXT
+)''',
+    '''
+CREATE TABLE art_events (
+  id TEXT PRIMARY KEY NOT NULL,
+  event_date TEXT NOT NULL,
+  title TEXT NOT NULL,
+  notes TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+)''',
+    'CREATE INDEX idx_art_events_date ON art_events(event_date)',
   ],
 ];

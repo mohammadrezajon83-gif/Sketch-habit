@@ -743,4 +743,101 @@ class AppStrings {
         return id;
     }
   }
+
+  // ---------- Memories (phase 9) ----------
+  static const String memoriesTitle = 'Memories';
+  static const String memCompare = 'Before & after';
+  static const String memCompareSub = 'Put two drawings side by side';
+  static const String memOnThisDay = 'On this day';
+  static const String memOnThisDaySub = 'Drawings from earlier months and years';
+  static const String memRecaps = 'Monthly recaps';
+  static const String memRecapsSub = 'Review and keep your months';
+  static const String memTimeline = 'Art timeline';
+  static const String memTimelineSub = 'Your journey, month by month';
+
+  static const String compareChoose = 'Choose a drawing';
+  static const String compareFirstLatest = 'First vs latest';
+  static const String compareAnyCategory = 'Any category';
+  static const String compareSwap = 'Swap sides';
+  static const String compareNeedTwo = 'Choose two drawings to compare them.';
+  static const String compareNoPair =
+      'There are not enough drawings for this comparison yet.';
+  static const String compareBefore = 'Before';
+  static const String compareAfter = 'After';
+  static const String compareChange = 'Change';
+
+  static String apartLabel(int days) {
+    if (days < 31) return days == 1 ? '1 day apart' : '$days days apart';
+    if (days < 365) return '${days ~/ 30} months apart';
+    return '${(days / 365).toStringAsFixed(1)} years apart';
+  }
+
+  static const String onThisDayEmpty =
+      'No drawings from earlier months on this day yet. They will appear here '
+      'as your sketchbook grows.';
+  static const String onThisDayOpen = 'Open';
+  static const String onThisDayCompare = 'Compare with my latest';
+
+  static String agoLabel(int months) {
+    if (months < 12) return months == 1 ? '1 month ago' : '$months months ago';
+    final int years = months ~/ 12;
+    final int rest = months % 12;
+    final String y = years == 1 ? '1 year' : '$years years';
+    if (rest == 0) return '$y ago';
+    return '$y and ${rest == 1 ? '1 month' : '$rest months'} ago';
+  }
+
+  static String onThisDayCard(int count) => count == 1
+      ? 'On this day: 1 drawing from the past'
+      : 'On this day: $count drawings from the past';
+
+  static const String recapsTitle = 'Monthly recaps';
+  static const String recapsEmpty = 'Your monthly recaps will appear here.';
+  static const String recapDraft = 'Draft';
+  static const String recapFinal = 'Final';
+  static const String recapInProgress = 'In progress';
+  static const String recapDraftNote =
+      'This is a draft. Review your highlights, then mark it as final.';
+  static const String recapFinalNote =
+      'This recap is final. Reopen it if you want to change the highlights.';
+  static const String recapStatDrawings = 'Drawings';
+  static const String recapStatDays = 'Drawing days';
+  static const String recapStatTime = 'Drawing time';
+  static const String recapStatStreak = 'Longest streak this month';
+  static const String recapTop = 'Most practised';
+  static const String recapFavorites = 'Favorites';
+  static const String recapMilestones = 'Milestones';
+  static const String recapHighlights = 'Highlights';
+  static const String recapChoose = 'Choose highlights';
+  static const String recapSuggested =
+      'Suggested for you. Change them if you like.';
+  static const String recapFinalize = 'Mark as final';
+  static const String recapReopen = 'Reopen to edit';
+  static const String recapNoData = 'No drawings in this month.';
+  static const String recapChooseTitle = 'Choose up to 6 highlights';
+  static const String recapTooMany = 'Only the first 6 were kept.';
+
+  static String recapReady(String month) =>
+      'Your $month recap is ready to review';
+
+  static String recapChallenges(int n) =>
+      n == 1 ? '1 weekly challenge completed' : '$n weekly challenges completed';
+
+  static const String timelineTitle = 'Art timeline';
+  static const String timelineEmpty =
+      'Your timeline starts with your first drawing. You can also add your own '
+      'events, like starting a course.';
+  static const String timelineAddEvent = 'Add an event';
+  static const String timelineEditEvent = 'Edit event';
+  static const String timelineEventTitle = 'What happened?';
+  static const String timelineEventNotes = 'Notes (optional)';
+  static const String timelineEventDate = 'Date';
+  static const String timelineEventRequired = 'Please write what happened.';
+  static const String timelineEventDeleteTitle = 'Delete this event?';
+
+  static String timelineSummary(int drawings, int days) =>
+      '${drawings == 1 ? '1 drawing' : '$drawings drawings'} on '
+      '${days == 1 ? '1 day' : '$days days'}';
+
+  static String timelineMore(int n) => '+$n more';
 }
