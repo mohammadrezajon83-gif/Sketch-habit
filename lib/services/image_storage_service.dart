@@ -141,6 +141,12 @@ class ImageStorageService {
     _rootPath = root.path;
   }
 
+  /// The sketchbook folder on the phone.
+  Future<String> rootDirectoryPath() async {
+    await init();
+    return _rootPath!;
+  }
+
   /// Full path of a stored image. Call init() once before using this.
   String resolve(String relativePath) {
     final String? root = _rootPath;

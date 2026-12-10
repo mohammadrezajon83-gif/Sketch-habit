@@ -1,10 +1,14 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
 import 'core/strings/app_strings.dart';
 import 'core/theme/app_theme.dart';
 import 'data/database/app_database.dart';
 import 'data/repositories/achievement_repository.dart';
+import 'data/repositories/annual_repository.dart';
 import 'data/repositories/challenge_repository.dart';
 import 'data/repositories/drawing_repository.dart';
 import 'data/repositories/freeze_repository.dart';
@@ -17,6 +21,10 @@ import 'data/repositories/skill_repository.dart';
 import 'data/repositories/stats_repository.dart';
 import 'data/repositories/streak_repository.dart';
 import 'features/shell/main_shell.dart';
+import 'services/annual_book_builder.dart';
+import 'services/app_reloader.dart';
+import 'services/backup_service.dart';
+import 'services/export_service.dart';
 import 'services/image_storage_service.dart';
 import 'state/db_controller.dart';
 import 'state/drawings_controller.dart';
@@ -53,6 +61,10 @@ class _SketchHabitAppState extends State<SketchHabitApp> {
   late final ChallengeRepository _challengeRepository;
   late final MoodRepository _moodRepository;
   late final MemoriesRepository _memoriesRepository;
+  late final AnnualRepository _annualRepository;
+  late final BackupService _backupService;
+  late final ExportService _exportService;
+  late final AnnualBookBuilder _bookBuilder;
   late final ThemeController _themeController;
   late final NavigationController _navigationController;
   late final DbController _dbController;
@@ -82,6 +94,11 @@ class _SketchHabitAppState extends State<SketchHabitApp> {
     _challengeRepository = ChallengeRepository(db);
     _moodRepository = MoodRepository(db);
     _memoriesRepository = MemoriesRepository(db);
+    _annualRepository = AnnualRepository(db, _memoriesRepository);
+    Future<Directory> temp() => getTemporaryDirectory();
+    _backupService = BackupService(dbProvider: db, storage: _storage, tempDir: temp);
+    _exportService = ExportService(dbProvider: db, storage: _storage, tempDir: temp);
+    _bookBuilder = AnnualBookBuilder(storage: _storage);
     _themeController = ThemeController();
     _navigationController = NavigationController();
     _dbController = DbController();
@@ -134,6 +151,17 @@ class _SketchHabitAppState extends State<SketchHabitApp> {
     }
   }
 
+  /// After a restore: every part of the app reads its data again.
+  Future<void> _reloadEverything() async {
+    await _drawingsController.reload();
+    await _streakController.refresh();
+    await _statsController.reload();
+    await _sessionController.load();
+    await _promptsController.init();
+    await _moodController.refresh();
+    await _rewardsController.evaluateAll();
+  }
+
   /// Called after any drawing is added, edited or deleted.
   Future<void> _onDataChanged() async {
     await _streakController.refresh();
@@ -181,6 +209,11 @@ class _SketchHabitAppState extends State<SketchHabitApp> {
         ChangeNotifierProvider<MoodController>.value(value: _moodController),
         Provider<SkillRepository>.value(value: _skillRepository),
         Provider<MemoriesRepository>.value(value: _memoriesRepository),
+        Provider<AnnualRepository>.value(value: _annualRepository),
+        Provider<BackupService>.value(value: _backupService),
+        Provider<ExportService>.value(value: _exportService),
+        Provider<AnnualBookBuilder>.value(value: _bookBuilder),
+        Provider<AppReloader>.value(value: AppReloader(_reloadEverything)),
         ChangeNotifierProvider<DrawingsController>.value(
           value: _drawingsController,
         ),

@@ -6,6 +6,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common_widgets.dart';
 import '../../state/db_controller.dart';
 import '../../state/theme_controller.dart';
+import '../data/data_screen.dart';
 import 'streak_settings_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -98,6 +99,40 @@ class SettingsScreen extends StatelessWidget {
                       ),
                       Text(
                         AppStrings.streakSettingsSubtitle,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.m),
+          AppCard(
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (BuildContext context) => const DataScreen(),
+                ),
+              );
+            },
+            child: Row(
+              children: [
+                Icon(Icons.backup_outlined, color: scheme.primary),
+                const SizedBox(width: AppSpacing.m),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        AppStrings.dataTitle,
+                        style: textTheme.titleMedium,
+                      ),
+                      Text(
+                        AppStrings.dataSubtitle,
                         style: textTheme.bodySmall?.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),

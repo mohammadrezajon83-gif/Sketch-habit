@@ -840,4 +840,70 @@ class AppStrings {
       '${days == 1 ? '1 day' : '$days days'}';
 
   static String timelineMore(int n) => '+$n more';
+
+  // ---------- Backup and export (phase 10) ----------
+  static const String dataTitle = 'Backup & export';
+  static const String dataSubtitle = 'Backup, restore and export your sketchbook';
+  static const String dataBackupTitle = 'Backup';
+  static const String dataBackupInfo =
+      'One ZIP file with all your drawings, streaks, achievements and notes. '
+      'Keep it anywhere you like. The app never needs the internet or an account.';
+  static const String dataBackupButton = 'Create a backup';
+  static const String dataRestoreButton = 'Restore from a backup';
+  static const String dataRestoreTitle = 'Restore this backup?';
+  static const String dataRestoreWarning =
+      'Everything on this phone will be replaced by the backup. '
+      'If something goes wrong, nothing is changed.';
+  static const String dataRestoreConfirm = 'Replace everything';
+  static const String dataRestoreDone = 'Restore finished';
+  static const String dataWorkingBackup = 'Creating your backup...';
+  static const String dataWorkingRestore = 'Restoring... please wait.';
+  static const String dataWorkingExport = 'Preparing your file...';
+  static const String dataExportTitle = 'Export';
+  static const String dataExportSketchbook = 'Whole sketchbook (ZIP)';
+  static const String dataExportSelected = 'Selected drawings (ZIP)';
+  static const String dataExportStats = 'Activity statistics (CSV)';
+  static const String dataExportBook = 'Annual art book (PDF)';
+  static const String dataExportRecap = 'Export as PDF';
+  static const String dataPickDrawings = 'Choose drawings to export';
+  static const String dataNothingChosen = 'No drawings were chosen.';
+  static const String dataPdfNote =
+      'The PDF uses simple Latin letters. Other letters are shown as "?".';
+
+  static String dataBackupCreated(String size) => 'Backup ready ($size)';
+
+  static String dataBackupInfoLine(String date, int drawings, int rows) =>
+      'Made on $date\n$drawings drawings, $rows records';
+
+  static String dataMissingFiles(int n) => n == 1
+      ? '1 image is missing from this backup. It will show as "image not found".'
+      : '$n images are missing from this backup. They will show as "image not found".';
+
+  static String dataReport(int rows, int files, int missing, int duplicates) {
+    final StringBuffer b = StringBuffer('$rows records and $files image files restored.');
+    if (missing > 0) b.write('\n$missing images were missing in the backup.');
+    if (duplicates > 0) b.write('\n$duplicates duplicate records were skipped.');
+    return b.toString();
+  }
+
+  static String sizeLabel(int bytes) {
+    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(0)} KB';
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
+
+  // ---------- Annual book ----------
+  static const String bookTitle = 'My Art Journey';
+  static const String bookYear = 'Year';
+  static const String bookNoYears = 'Your art book needs at least one drawing.';
+  static const String bookReview =
+      'Review first. The book uses the favorites and the monthly highlights '
+      'below. Change them if you like, then create the PDF.';
+  static const String bookFavorites = 'Favorites of the year';
+  static const String bookChooseFavorites = 'Choose favorites';
+  static const String bookMonths = 'Monthly highlights';
+  static const String bookReviewMonth = 'Review';
+  static const String bookCreate = 'Create the PDF';
+  static const String bookWorking = 'Creating your art book...';
+  static const String bookFavoritesPickTitle = 'Choose up to 12 favorites';
 }

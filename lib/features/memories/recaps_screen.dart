@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/strings/app_strings.dart';
@@ -11,7 +14,9 @@ import '../../domain/memories/memory_models.dart';
 import '../../domain/models/drawing.dart';
 import '../../domain/stats/stats_helpers.dart';
 import '../achievements/widgets/achievement_badge.dart';
+import '../../services/annual_book_builder.dart';
 import '../common/drawing_picker_screen.dart';
+import '../data/data_screen.dart';
 import '../sketchbook/widgets/drawing_image.dart';
 
 /// All months that have drawings, with their review state.
@@ -138,6 +143,22 @@ class _RecapDetailScreenState extends State<RecapDetailScreen> {
       if (mounted) setState(_load);
     } catch (e) {
       if (mounted) _toast(e is StateError ? e.message : AppStrings.saveError('$e'));
+    }
+  }
+
+  Future<void> _exportPdf(MonthRecap recap) async {
+    final AnnualBookBuilder builder = context.read<AnnualBookBuilder>();
+    final Directory temp = await getTemporaryDirectory();
+    if (!mounted) return;
+    try {
+      final File? file = await runWithProgress<File>(
+        context,
+        AppStrings.dataWorkingExport,
+        () => builder.buildRecap(recap, temp),
+      );
+      if (file != null) await shareFile(file, subject: monthLabelOf(recap.monthKey));
+    } catch (e) {
+      if (mounted) _toast(AppStrings.saveError('$e'));
     }
   }
 
@@ -301,6 +322,12 @@ class _RecapDetailScreenState extends State<RecapDetailScreen> {
                       label: const Text(AppStrings.recapReopen),
                     ),
                 ],
+              ),
+              const SizedBox(height: AppSpacing.s),
+              OutlinedButton.icon(
+                onPressed: () => _exportPdf(r),
+                icon: const Icon(Icons.picture_as_pdf_outlined),
+                label: const Text(AppStrings.dataExportRecap),
               ),
               if (r.topCategories.isNotEmpty) ...[
                 const SizedBox(height: AppSpacing.l),
