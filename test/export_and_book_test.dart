@@ -115,7 +115,7 @@ void main() {
     final File zip = await export.exportDrawings(drawingIds: <String>['b']);
     final ZipReader r = await ZipReader.open(zip);
     expect(r.entries.where((e) => e.name.startsWith('images/')).length, 1);
-    expect(r.entries.single.name == 'drawings.csv', isFalse);
+    expect(r.entries.map((e) => e.name), contains('drawings.csv'));
   });
 
   test('exporting nothing is refused', () async {

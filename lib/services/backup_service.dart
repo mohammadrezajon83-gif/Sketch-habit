@@ -312,6 +312,15 @@ class BackupService {
             rows += 1;
           }
         }
+        // Every link between records must lead somewhere. If not, the whole
+        // restore is cancelled and nothing is changed.
+        final List<Map<String, Object?>> broken =
+            await txn.rawQuery('PRAGMA foreign_key_check');
+        if (broken.isNotEmpty) {
+          throw const BackupException(
+            'This backup is inconsistent: some records point to data that is not in it.',
+          );
+        }
       });
     } catch (e) {
       for (final File f in added) {
