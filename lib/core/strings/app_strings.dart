@@ -906,4 +906,27 @@ class AppStrings {
   static const String bookCreate = 'Create the PDF';
   static const String bookWorking = 'Creating your art book...';
   static const String bookFavoritesPickTitle = 'Choose up to 12 favorites';
+
+  // ---------- Reminders (notifications) ----------
+  static const String remindersTitle = 'Reminders';
+  static const String remindersSubtitle = 'Gentle reminders and timer alerts';
+  static const String remindersEnable = 'Daily reminder';
+  static const String remindersEnableHelp =
+      'A friendly nudge at the time you choose. Nothing is sent while this is off.';
+  static const String remindersTime = 'Time';
+  static const String remindersDays = 'Days';
+  static const String remindersMessage = 'Your own message (optional)';
+  static const String remindersMessageHelp =
+      'Leave empty to use gentle messages like "Your sketchbook is waiting for you."';
+  static const String remindersSaveMessage = 'Save message';
+  static const String remindersTimerAlert = 'Timer goal alert';
+  static const String remindersTimerHelp =
+      'Tells you when your timer goal is reached, even if the app is closed.';
+  static const String remindersTest = 'Send a test notification';
+  static const String remindersDenied =
+      'Notifications are not allowed. Allow them for Sketch Habit in your '
+      'phone settings, then try again.';
+  static const String remindersMessageSaved = 'Message saved';
+  static const String remindersSkipNote =
+      'If you already drew today, today\'s reminder is skipped.';
 }

@@ -87,6 +87,45 @@ jobs:
           echo "Added to $FILE:"
           tail -n 12 "$FILE"
 
+      - name: Prepare Android for notifications
+        run: |
+          python3 - <<'PY'
+          import os
+          manifest = 'android/app/src/main/AndroidManifest.xml'
+          s = open(manifest).read()
+          perms = (
+              '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n'
+              '    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n'
+              '    <uses-permission android:name="android.permission.VIBRATE"/>\n'
+          )
+          if 'POST_NOTIFICATIONS' not in s:
+              s = s.replace('<application', perms + '    <application', 1)
+          receivers = (
+              '        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />\n'
+              '        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">\n'
+              '            <intent-filter>\n'
+              '                <action android:name="android.intent.action.BOOT_COMPLETED"/>\n'
+              '                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>\n'
+              '            </intent-filter>\n'
+              '        </receiver>\n'
+          )
+          if 'ScheduledNotificationReceiver' not in s:
+              s = s.replace('</application>', receivers + '    </application>', 1)
+          open(manifest, 'w').write(s)
+
+          kts = 'android/app/build.gradle.kts'
+          groovy = 'android/app/build.gradle'
+          if os.path.exists(kts):
+              with open(kts, 'a') as f:
+                  f.write("\nandroid {\n    compileOptions {\n        isCoreLibraryDesugaringEnabled = true\n    }\n}\n\ndependencies {\n    coreLibraryDesugaring(\"com.android.tools:desugar_jdk_libs:2.0.4\")\n}\n")
+          elif os.path.exists(groovy):
+              with open(groovy, 'a') as f:
+                  f.write("\nandroid {\n    compileOptions {\n        coreLibraryDesugaringEnabled true\n    }\n}\n\ndependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.0.4'\n}\n")
+          else:
+              raise SystemExit('no android/app/build.gradle(.kts) found')
+          print(open(manifest).read())
+          PY
+
       - name: Install packages
         run: flutter pub get
 

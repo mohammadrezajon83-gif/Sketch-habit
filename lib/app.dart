@@ -26,6 +26,8 @@ import 'services/app_reloader.dart';
 import 'services/backup_service.dart';
 import 'services/export_service.dart';
 import 'services/image_storage_service.dart';
+import 'services/notification_gateway.dart';
+import 'services/reminder_service.dart';
 import 'state/db_controller.dart';
 import 'state/drawings_controller.dart';
 import 'state/mood_controller.dart';
@@ -63,6 +65,7 @@ class _SketchHabitAppState extends State<SketchHabitApp> {
   late final MemoriesRepository _memoriesRepository;
   late final AnnualRepository _annualRepository;
   late final BackupService _backupService;
+  late final ReminderService _reminderService;
   late final ExportService _exportService;
   late final AnnualBookBuilder _bookBuilder;
   late final ThemeController _themeController;
@@ -99,6 +102,10 @@ class _SketchHabitAppState extends State<SketchHabitApp> {
     _backupService = BackupService(dbProvider: db, storage: _storage, tempDir: temp);
     _exportService = ExportService(dbProvider: db, storage: _storage, tempDir: temp);
     _bookBuilder = AnnualBookBuilder(storage: _storage);
+    _reminderService = ReminderService(
+      dbProvider: db,
+      gateway: LocalNotificationGateway(),
+    );
     _themeController = ThemeController();
     _navigationController = NavigationController();
     _dbController = DbController();
@@ -122,6 +129,7 @@ class _SketchHabitAppState extends State<SketchHabitApp> {
     _sessionController = SessionController(
       repository: _sessionRepository,
       onDataChanged: _onDataChanged,
+      reminders: _reminderService,
       enabled: widget.initDatabase,
     );
     _promptsController = PromptsController(
@@ -146,6 +154,7 @@ class _SketchHabitAppState extends State<SketchHabitApp> {
       _statsController.reload();
       _drawingsController.reload();
       _moodController.refresh();
+      _reminderService.refresh().catchError((Object _) {});
       // Run last: it needs the streak record to be up to date.
       _streakController.refresh().then((_) => _rewardsController.evaluateAll());
     }
@@ -167,6 +176,9 @@ class _SketchHabitAppState extends State<SketchHabitApp> {
     await _streakController.refresh();
     await _statsController.reload();
     await _rewardsController.evaluateAll();
+    try {
+      await _reminderService.refresh();
+    } catch (_) {}
   }
 
   @override
@@ -211,6 +223,7 @@ class _SketchHabitAppState extends State<SketchHabitApp> {
         Provider<MemoriesRepository>.value(value: _memoriesRepository),
         Provider<AnnualRepository>.value(value: _annualRepository),
         Provider<BackupService>.value(value: _backupService),
+        Provider<ReminderService>.value(value: _reminderService),
         Provider<ExportService>.value(value: _exportService),
         Provider<AnnualBookBuilder>.value(value: _bookBuilder),
         Provider<AppReloader>.value(value: AppReloader(_reloadEverything)),

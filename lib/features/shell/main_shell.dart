@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/strings/app_strings.dart';
+import '../../services/reminder_service.dart';
 import '../../state/navigation_controller.dart';
 import '../../state/rewards_controller.dart';
 import '../../state/stats_controller.dart';
@@ -69,6 +70,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       context.read<StreakController>().refresh();
       context.read<StatsController>().reload();
       _rewards.evaluateAll();
+      context.read<ReminderService>().refresh().catchError((Object _) {});
     }
   }
 
