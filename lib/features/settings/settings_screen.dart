@@ -7,6 +7,7 @@ import '../../core/widgets/common_widgets.dart';
 import '../../state/db_controller.dart';
 import '../../state/theme_controller.dart';
 import '../data/data_screen.dart';
+import 'info_screens.dart';
 import 'reminders_screen.dart';
 import 'streak_settings_screen.dart';
 
@@ -190,6 +191,68 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.s),
                 Text(dbText, style: textTheme.bodyMedium),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.m),
+          AppCard(
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (BuildContext context) => const PrivacyScreen(),
+                ),
+              );
+            },
+            child: Row(
+              children: [
+                Icon(Icons.privacy_tip_outlined, color: scheme.primary),
+                const SizedBox(width: AppSpacing.m),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(AppStrings.privacyTitle, style: textTheme.titleMedium),
+                      Text(
+                        AppStrings.privacySubtitle,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.m),
+          AppCard(
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (BuildContext context) => const AboutScreen(),
+                ),
+              );
+            },
+            child: Row(
+              children: [
+                Icon(Icons.info_outline, color: scheme.primary),
+                const SizedBox(width: AppSpacing.m),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(AppStrings.aboutTitle, style: textTheme.titleMedium),
+                      Text(
+                        AppStrings.aboutSubtitle,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right),
               ],
             ),
           ),

@@ -929,4 +929,29 @@ class AppStrings {
   static const String remindersMessageSaved = 'Message saved';
   static const String remindersSkipNote =
       'If you already drew today, today\'s reminder is skipped.';
+
+  // ---------- About and privacy ----------
+  static const String aboutTitle = 'About';
+  static const String aboutSubtitle = 'Version and what this app is';
+  static const String appVersionLabel = 'Version 0.10.0';
+  static const String aboutText =
+      'Sketch Habit is a personal sketchbook and a gentle daily drawing habit. '
+      'It is free, has no ads, and does not need an account.';
+  static const String aboutHonest =
+      'Practice Activity shows how often and how long you draw. It does not '
+      'judge your drawings or measure your skill.';
+  static const String privacyTitle = 'Privacy';
+  static const String privacySubtitle = 'Your data stays on this phone';
+  static const List<String> privacyLines = <String>[
+    'All your drawings, notes and statistics are stored only on this phone.',
+    'There is no account, no server and no tracking. The app works fully '
+        'without internet.',
+    'Photos are kept in the app\'s private folder. Other apps cannot read them.',
+    'Backups and exports are files YOU create and choose where to keep. The '
+        'app never uploads them anywhere.',
+    'Reminders are scheduled by your phone. They never leave your phone.',
+    'Mood and energy notes are private and only used for your own reflection.',
+    'If you delete the app, its data is deleted too. Make a backup first if '
+        'you want to keep your sketchbook.',
+  ];
 }

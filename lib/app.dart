@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:sqflite/sqflite.dart';
 import 'package:provider/provider.dart';
 
 import 'core/strings/app_strings.dart';
@@ -28,6 +29,7 @@ import 'services/export_service.dart';
 import 'services/image_storage_service.dart';
 import 'services/notification_gateway.dart';
 import 'services/reminder_service.dart';
+import 'services/startup_tasks.dart';
 import 'state/db_controller.dart';
 import 'state/drawings_controller.dart';
 import 'state/mood_controller.dart';
@@ -50,6 +52,7 @@ class SketchHabitApp extends StatefulWidget {
 }
 
 class _SketchHabitAppState extends State<SketchHabitApp> {
+  late final DatabaseProvider _db;
   late final ImageStorageService _storage;
   late final DrawingRepository _drawingRepository;
   late final StreakRepository _streakRepository;
@@ -83,6 +86,7 @@ class _SketchHabitAppState extends State<SketchHabitApp> {
   void initState() {
     super.initState();
     final DatabaseProvider db = () => AppDatabase.instance.database;
+    _db = db;
 
     _storage = ImageStorageService();
     _drawingRepository = DrawingRepository(db);
@@ -106,7 +110,7 @@ class _SketchHabitAppState extends State<SketchHabitApp> {
       dbProvider: db,
       gateway: LocalNotificationGateway(),
     );
-    _themeController = ThemeController();
+    _themeController = ThemeController(onChanged: _saveTheme);
     _navigationController = NavigationController();
     _dbController = DbController();
     _statsController = StatsController(
@@ -154,10 +158,27 @@ class _SketchHabitAppState extends State<SketchHabitApp> {
       _statsController.reload();
       _drawingsController.reload();
       _moodController.refresh();
+      _loadTheme();
+      removeLeftoverImageFiles(dbProvider: db, storage: _storage);
       _reminderService.refresh().catchError((Object _) {});
       // Run last: it needs the streak record to be up to date.
       _streakController.refresh().then((_) => _rewardsController.evaluateAll());
     }
+  }
+
+  Future<void> _saveTheme(ThemeMode mode) async {
+    try {
+      final Database database = await _db();
+      await SettingsStore.set(database, 'theme_mode', mode.name);
+    } catch (_) {}
+  }
+
+  Future<void> _loadTheme() async {
+    try {
+      final Database database = await _db();
+      final String? text = await SettingsStore.get(database, 'theme_mode');
+      _themeController.restore(themeModeFromText(text));
+    } catch (_) {}
   }
 
   /// After a restore: every part of the app reads its data again.

@@ -147,6 +147,35 @@ class ImageStorageService {
     return _rootPath!;
   }
 
+  /// Deletes files that no drawing uses: leftovers of an interrupted photo
+  /// import. Only files older than [minAge] are touched, so a photo that is
+  /// being imported right now is never removed. Returns how many were deleted.
+  Future<int> removeUnusedFiles(
+    Set<String> usedRelativePaths, {
+    Duration minAge = const Duration(hours: 1),
+  }) async {
+    await init();
+    final String root = _rootPath!;
+    final DateTime limit = DateTime.now().subtract(minAge);
+    int removed = 0;
+    for (final String folder in <String>['images', 'thumbs']) {
+      final Directory dir = Directory(p.join(root, folder));
+      if (!await dir.exists()) continue;
+      await for (final FileSystemEntity entity in dir.list()) {
+        if (entity is! File) continue;
+        final String name = p.basename(entity.path);
+        final bool leftover = name.endsWith('.part') || name.endsWith('.tmp');
+        if (!leftover && usedRelativePaths.contains('$folder/$name')) continue;
+        try {
+          if ((await entity.lastModified()).isAfter(limit)) continue;
+          await entity.delete();
+          removed += 1;
+        } catch (_) {}
+      }
+    }
+    return removed;
+  }
+
   /// Full path of a stored image. Call init() once before using this.
   String resolve(String relativePath) {
     final String? root = _rootPath;
