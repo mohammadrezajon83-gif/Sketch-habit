@@ -954,4 +954,12 @@ class AppStrings {
     'If you delete the app, its data is deleted too. Make a backup first if '
         'you want to keep your sketchbook.',
   ];
+
+  // ---------- Home screen widget ----------
+  static const String widgetDrawn = 'Drawn today \u2713';
+  static const String widgetNotYet = 'Not drawn yet today';
+  static const String widgetAdd = '+ Add drawing';
+
+  static String widgetStreak(int days) =>
+      days == 1 ? '\u{1F525} 1 day' : '\u{1F525} $days days';
 }

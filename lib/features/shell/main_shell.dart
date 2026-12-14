@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:home_widget/home_widget.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/strings/app_strings.dart';
@@ -12,10 +15,15 @@ import '../achievements/widgets/celebration_dialog.dart';
 import '../home/home_screen.dart';
 import '../progress/progress_screen.dart';
 import '../settings/settings_screen.dart';
+import '../sketchbook/add_edit_drawing_screen.dart';
 import '../sketchbook/sketchbook_screen.dart';
 
 class MainShell extends StatefulWidget {
-  const MainShell({super.key});
+  const MainShell({super.key, this.listenToWidget = false});
+
+  /// true in the real app: a tap on the home screen widget opens
+  /// "Add drawing". (Tests leave it off.)
+  final bool listenToWidget;
 
   @override
   State<MainShell> createState() => _MainShellState();
@@ -31,6 +39,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   ];
 
   late final RewardsController _rewards;
+  StreamSubscription<Uri?>? _widgetSubscription;
   bool _showingCelebration = false;
 
   @override
@@ -40,10 +49,36 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     _rewards = context.read<RewardsController>();
     _rewards.addListener(_onRewardsChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) => _onRewardsChanged());
+    if (widget.listenToWidget) _listenToWidget();
+  }
+
+  void _listenToWidget() {
+    try {
+      HomeWidget.initiallyLaunchedFromHomeWidget()
+          .then(_openFromWidget)
+          .catchError((Object _) {});
+      _widgetSubscription = HomeWidget.widgetClicked.listen(
+        _openFromWidget,
+        onError: (Object _) {},
+      );
+    } catch (_) {}
+  }
+
+  void _openFromWidget(Uri? uri) {
+    if (uri == null || uri.host != 'add') return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Navigator.of(context).push(
+        MaterialPageRoute<bool>(
+          builder: (BuildContext context) => const AddEditDrawingScreen(),
+        ),
+      );
+    });
   }
 
   @override
   void dispose() {
+    _widgetSubscription?.cancel();
     _rewards.removeListener(_onRewardsChanged);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();

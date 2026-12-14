@@ -30,6 +30,7 @@ import 'services/image_storage_service.dart';
 import 'services/notification_gateway.dart';
 import 'services/reminder_service.dart';
 import 'services/startup_tasks.dart';
+import 'services/widget_sync.dart';
 import 'state/db_controller.dart';
 import 'state/drawings_controller.dart';
 import 'state/mood_controller.dart';
@@ -69,6 +70,7 @@ class _SketchHabitAppState extends State<SketchHabitApp> {
   late final AnnualRepository _annualRepository;
   late final BackupService _backupService;
   late final ReminderService _reminderService;
+  final WidgetSync _widgetSync = WidgetSync();
   late final ExportService _exportService;
   late final AnnualBookBuilder _bookBuilder;
   late final ThemeController _themeController;
@@ -159,11 +161,22 @@ class _SketchHabitAppState extends State<SketchHabitApp> {
       _drawingsController.reload();
       _moodController.refresh();
       _loadTheme();
+      _streakController.addListener(_syncWidget);
       removeLeftoverImageFiles(dbProvider: db, storage: _storage);
       _reminderService.refresh().catchError((Object _) {});
       // Run last: it needs the streak record to be up to date.
       _streakController.refresh().then((_) => _rewardsController.evaluateAll());
     }
+  }
+
+  /// Keeps the home screen widget up to date.
+  void _syncWidget() {
+    final summary = _streakController.summary;
+    if (summary == null) return;
+    _widgetSync.push(
+      streak: summary.result.currentStreak,
+      drawnToday: summary.result.activeToday,
+    );
   }
 
   Future<void> _saveTheme(ThemeMode mode) async {
@@ -204,6 +217,7 @@ class _SketchHabitAppState extends State<SketchHabitApp> {
 
   @override
   void dispose() {
+    _streakController.removeListener(_syncWidget);
     _moodController.dispose();
     _rewardsController.dispose();
     _promptsController.dispose();
@@ -261,7 +275,7 @@ class _SketchHabitAppState extends State<SketchHabitApp> {
             theme: AppTheme.light(),
             darkTheme: AppTheme.dark(),
             themeMode: themeController.mode,
-            home: const MainShell(),
+            home: MainShell(listenToWidget: widget.initDatabase),
           );
         },
       ),
